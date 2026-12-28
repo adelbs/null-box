@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { writeTextIf } from '../../src/platform/lib/storage.ts'
+import { listKeys, updateJson, writeTextIf } from '../../src/platform/lib/storage.ts'
 import { inbound, inboundKey } from '../../src/mailbox/inbound.ts'
 import { createAlias } from '../../src/mailbox/aliases.ts'
 import type { MessageView } from '../../src/mailbox/handlers.ts'
@@ -57,6 +57,26 @@ describe('mensagens', () => {
     expect((await call('POST', `/api${path(m)}/read`, { token })).status).toBe(404)
     expect((await call('DELETE', `/api${path(m)}`, { token })).status).toBe(200) // de novo: sem erro
     expect((await list()).total).toBe(60)
+  })
+
+  it('conta as não lidas por alias e no total, sem abrir as mensagens', async () => {
+    const before = await get('/unread')
+    const { messages } = await list({ address: 'curso' })
+    for (const m of [messages[0], messages[0], messages[1]]) await call('POST', `/api${path(m)}/read`, { token }) // repetir não desconta de novo
+    expect(await get('/unread')).toEqual({ registered: before.registered - 2, unregistered: 0 })
+    expect((await get('/aliases')).aliases.find((x: { address: string }) => x.address === 'curso')).toMatchObject({ messages: 20, unread: 18 })
+    await call('DELETE', `/api${path(messages[0])}`, { token }) // excluir uma lida não muda a contagem
+    expect((await get('/aliases')).aliases.find((x: { address: string }) => x.address === 'curso')).toMatchObject({ messages: 19, unread: 18 })
+    expect((await get('/unread')).registered).toBe(before.registered - 2)
+  })
+
+  it('lida na versão 0.2.1, com a marca no resumo, passa a contar como lida', async () => {
+    const m = (await list({ address: 'loja' })).messages[5]
+    const before = (await get('/unread')).registered
+    const key = (await listKeys('mail/')).find(k => k.endsWith(`${m.id}.json`))!
+    await updateJson<{ read: boolean }, true>(key, x => { x.read = true; return true })
+    expect((await list({ address: 'loja' })).messages[5].read).toBe(true)
+    expect((await get('/unread')).registered).toBe(before - 1)
   })
 
   it('caminho inventado não alcança outros arquivos', async () => {

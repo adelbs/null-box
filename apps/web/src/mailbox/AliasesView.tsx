@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { PageHeader } from '@/platform/layout/PageHeader'
@@ -10,11 +10,13 @@ import { Input } from '@/platform/ui/input'
 import { AliasDialog } from './AliasDialog'
 import { sortAliases, useAliasStore } from './aliasStore'
 import { CopyAddress, Empty, LoadError, Loading, plural } from './parts'
+import { UnreadMark } from './unread'
+import { usePolling } from './usePolling'
 
 export default function AliasesView() {
   const { aliases, domain, error, search, load, setSearch } = useAliasStore()
   const [creating, setCreating] = useState(false)
-  useEffect(() => { void load() }, [load])
+  usePolling(load)
   const visible = sortAliases(aliases ?? [], search)
 
   return (
@@ -37,6 +39,7 @@ export default function AliasesView() {
                   <Link to={`/aliases/${encodeURIComponent(a.address)}`} className="min-w-0 flex-1 py-3.5 pl-5 outline-none focus-visible:bg-muted">
                     <div className="flex items-center gap-2">
                       <span className={cn('truncate font-medium', !a.active && 'text-muted-foreground')}>{a.name}</span>
+                      <UnreadMark count={a.unread} />
                       {!a.active && <Badge>Desativado</Badge>}
                     </div>
                     <div className="truncate text-sm text-muted-foreground">{a.address}@{domain}</div>

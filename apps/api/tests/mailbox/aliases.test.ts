@@ -63,7 +63,7 @@ describe('inventário de aliases', () => {
     const file = (await readText('config/aliases.json'))!
     await writeTextIf('config/aliases.json', JSON.stringify({ aliases: [old] }), file.etag)
     const converted = { address: 'antigo', name: 'Loja Antiga', url: '', description: 'Cupom', active: true, createdAt: old.createdAt }
-    expect((await list()).aliases).toEqual([{ ...converted, messages: 0 }])
+    expect((await list()).aliases).toEqual([{ ...converted, messages: 0, unread: 0 }])
     await put('antigo', { url: 'loja.com.br' })
     expect(await readJson('config/aliases.json')).toEqual({ aliases: [{ ...converted, url: 'https://loja.com.br' }] })
   })

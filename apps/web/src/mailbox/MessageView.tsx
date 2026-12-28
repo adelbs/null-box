@@ -16,7 +16,7 @@ import { useMessageStore, type FullMessage } from './messageStore'
 import { BackLink, copyText, Empty, formatDay, Loading } from './parts'
 import { linksInText, sanitizeMessage, type MessageLink } from './sanitize'
 import { useRegistered } from './useRegistered'
-import { useUnregisteredStore } from './unregisteredStore'
+import { countRead, refreshUnread } from './unread'
 
 const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 ** 2).toFixed(1).replace('.', ',')} MB`)
 
@@ -41,6 +41,7 @@ export default function MessageView() {
       if (!full.message.read) {
         await api.post(`${path}/read`)
         useMessageStore.getState().setRead(id)
+        countRead(full.message.expiresAt ? 'unregistered' : 'registered', full.message.address)
       }
     } catch (e) { setError((e as Error).message) }
   }, [path, id])
@@ -52,7 +53,7 @@ export default function MessageView() {
     try {
       await api.delete(path)
       useMessageStore.getState().remove(id)
-      if (box === 'unregistered') void useUnregisteredStore.getState().count()
+      void refreshUnread()
       toast.success('Mensagem excluída')
       closeLayersThen(() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(parent, { replace: true })))
     } catch (e) { toast.error((e as Error).message); setBusy(false) }

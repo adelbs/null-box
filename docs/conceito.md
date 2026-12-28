@@ -19,6 +19,7 @@ Uso individual: uma instalação, uma pessoa. Hoje isso é resolvido à mão, le
 - Mensagens de aliases cadastrados guardadas por tempo indeterminado; exclusão manual.
 - Mensagens para endereços não cadastrados ficam 7 dias em uma área separada e depois são excluídas. Cadastrar o alias nesse prazo leva as mensagens dele para o inventário.
 - A lista se atualiza sozinha com o app aberto.
+- Abrir uma mensagem marca como lida. O menu mostra quantas não foram lidas.
 
 ## Fora da primeira versão
 
@@ -32,7 +33,7 @@ Uso individual: uma instalação, uma pessoa. Hoje isso é resolvido à mão, le
 ## Telas
 
 1. **Entrada** (inicial): mensagens de todos os aliases, da mais nova para a mais antiga.
-2. **Aliases:** o inventário, com nome, endereço, situação e quantidade de mensagens. Cadastrar, com sugestão de endereço a partir do nome, editar, copiar, desativar e reativar.
+2. **Aliases:** o inventário, com nome, endereço, situação, quantidade de mensagens e de não lidas. Cadastrar, com sugestão de endereço a partir do nome, editar, copiar, desativar e reativar.
 3. **Alias:** dados do cadastro e as mensagens dele.
 4. **Mensagem:** leitura e exclusão. Anexos aparecem só pelo nome.
 5. **Não cadastrados:** mensagens para endereços fora do inventário, com a data em que serão excluídas e um botão para cadastrar o alias.

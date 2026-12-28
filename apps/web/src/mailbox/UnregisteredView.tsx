@@ -6,15 +6,9 @@ import { Card } from '@/platform/ui/card'
 import { AliasDialog } from './AliasDialog'
 import { Empty, formatDay, LoadError, Loading, plural } from './parts'
 import { useRegistered } from './useRegistered'
+import { UnreadMark } from './unread'
 import { useUnregisteredStore } from './unregisteredStore'
 import { usePolling } from './usePolling'
-
-/** Quantas há, no menu */
-export function UnregisteredBadge() {
-  const { total, count } = useUnregisteredStore()
-  usePolling(count)
-  return total ? <span className="rounded-full bg-muted px-2 text-xs font-medium leading-5 text-muted-foreground">{total > 999 ? '999+' : total}</span> : null
-}
 
 export default function UnregisteredView() {
   const { groups, next, error, refresh, more } = useUnregisteredStore()
@@ -34,7 +28,7 @@ export default function UnregisteredView() {
           {groups.map(g => (
             <div key={g.address} className="flex items-center gap-3 pr-4 transition-colors hover:bg-muted/60">
               <Link to={`/nao-cadastrados/${encodeURIComponent(g.address)}`} className="min-w-0 flex-1 py-3.5 pl-5 outline-none focus-visible:bg-muted">
-                <div className="truncate font-medium">{g.address}</div>
+                <div className="flex items-center gap-2"><span className="truncate font-medium">{g.address}</span><UnreadMark count={g.unread} /></div>
                 <div className="truncate text-sm text-muted-foreground">{g.from.name || g.from.address || 'Remetente desconhecido'}: {g.subject || 'Sem assunto'}</div>
                 <div className="text-xs text-muted-foreground">{plural(g.messages, 'mensagem', 'mensagens')}, exclusão {g.messages > 1 && 'a partir de '}{g.messages === 1 && 'em '}{formatDay(g.expiresAt)}</div>
               </Link>

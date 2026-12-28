@@ -1,10 +1,12 @@
 import { HttpError, json, parseBody, type ApiEvent } from '../platform/http.ts'
 import { createAlias, mailDomain, readAliases, updateAlias, type Alias } from './aliases.ts'
-import { adopt, deleteMessage, expiresAt, isMessageId, listEntries, receivedAt, markRead, readContent, readMessage, readMessages, type Box, type Entry, type Message } from './messages.ts'
+import { adopt, deleteMessage, expiresAt, isMessageId, listEntries, receivedAt, markRead, readContent, readMessage, readMessages, type Box, type Entry, type ListedEntry, type Message } from './messages.ts'
 import type { Body } from './mime.ts'
 
 /** O alias como a API devolve */
-export interface AliasView extends Alias { messages: number }
+export interface AliasView extends Alias { messages: number; unread: number }
+/** Não lidas, para o menu */
+export interface UnreadCount { registered: number; unregistered: number }
 /** aliasName vazio = fora do inventário */
 export interface MessageView extends Message { aliasName: string; /** Só fora do inventário: quando será excluída */ expiresAt: string | null }
 export interface MessagePage {
@@ -14,7 +16,7 @@ export interface MessagePage {
   total: number
 }
 /** Mensagens fora do inventário, por endereço */
-export interface UnregisteredGroup { address: string; messages: number; lastId: string; lastAt: string; /** A mais antiga sai primeiro */ expiresAt: string; subject: string; from: Message['from'] }
+export interface UnregisteredGroup { address: string; messages: number; unread: number; lastId: string; lastAt: string; /** A mais antiga sai primeiro */ expiresAt: string; subject: string; from: Message['from'] }
 export interface UnregisteredPage { groups: UnregisteredGroup[]; next: string | null; total: number }
 export interface FullMessage { message: MessageView; body: Body }
 
@@ -22,12 +24,23 @@ const PAGE = 50
 
 export async function listAliases() {
   const [aliases, entries] = await Promise.all([readAliases(), listEntries('registered')])
-  const count = new Map<string, number>()
-  for (const e of entries) count.set(e.address, (count.get(e.address) ?? 0) + 1)
-  return json(200, { domain: mailDomain(), aliases: aliases.map((a): AliasView => ({ ...a, messages: count.get(a.address) ?? 0 })) })
+  const byAddress = groupByAddress(entries)
+  return json(200, { domain: mailDomain(), aliases: aliases.map((a): AliasView => ({ ...a, ...counts(byAddress.get(a.address) ?? []) })) })
 }
 
-const view = async (alias: Alias): Promise<AliasView> => ({ ...alias, messages: (await listEntries('registered', alias.address)).length })
+function groupByAddress(entries: ListedEntry[]): Map<string, ListedEntry[]> {
+  const groups = new Map<string, ListedEntry[]>()
+  for (const e of entries) {
+    const group = groups.get(e.address)
+    if (group) group.push(e)
+    else groups.set(e.address, [e])
+  }
+  return groups
+}
+const unread = (entries: ListedEntry[]) => entries.filter(e => !e.read).length
+const counts = (entries: ListedEntry[]) => ({ messages: entries.length, unread: unread(entries) })
+
+const view = async (alias: Alias): Promise<AliasView> => ({ ...alias, ...counts(await listEntries('registered', alias.address)) })
 
 /** O cadastro vem antes de levar as mensagens: o que chegar no meio já é guardado, ou levado, pelo recebimento */
 export async function postAlias(e: ApiEvent) {
@@ -88,7 +101,7 @@ export async function removeMessage(e: ApiEvent) {
 }
 
 /** Entradas fora do inventário. Sobra de alias já cadastrado (cadastro interrompido no meio) é levada para ele aqui. */
-async function unregisteredEntries(): Promise<Entry[]> {
+async function unregisteredEntries(): Promise<ListedEntry[]> {
   const [aliases, all] = await Promise.all([readAliases(), listEntries('unregistered')])
   const known = new Set(aliases.map(a => a.address))
   const leftovers = new Set(all.filter(e => known.has(e.address)).map(e => e.address))
@@ -96,23 +109,25 @@ async function unregisteredEntries(): Promise<Entry[]> {
   return all.filter(e => !known.has(e.address))
 }
 
-export const countUnregistered = async () => json(200, { total: (await unregisteredEntries()).length })
+export async function countUnread() {
+  const [registered, unregistered] = await Promise.all([listEntries('registered'), unregisteredEntries()])
+  const body: UnreadCount = { registered: unread(registered), unregistered: unread(unregistered) }
+  return json(200, body)
+}
 
 export async function listUnregistered(e: ApiEvent) {
   const { cursor } = e.query
   if (cursor && !isMessageId(cursor)) throw new HttpError(400, 'Página inválida')
   const all = await unregisteredEntries()
-  const byAddress = new Map<string, Entry[]>()
-  for (const entry of all) byAddress.set(entry.address, [...(byAddress.get(entry.address) ?? []), entry])
   // As entradas já vêm da mais nova para a mais antiga: a primeira de cada grupo é a última que chegou
-  const groups = [...byAddress.values()].filter(g => !cursor || g[0]!.id < cursor)
+  const groups = [...groupByAddress(all).values()].filter(g => !cursor || g[0]!.id < cursor)
   const page = groups.slice(0, PAGE)
   const latest = new Map((await readMessages(page.map(g => g[0]!))).map(m => [m.id, m]))
   const body: UnregisteredPage = {
     groups: page.map(g => {
       const last = g[0]!
       const { subject = '', from = { name: '', address: '' } } = latest.get(last.id) ?? {}
-      return { address: last.address, messages: g.length, lastId: last.id, lastAt: iso(receivedAt(last.id)), expiresAt: iso(expiresAt(g.at(-1)!.id)), subject, from }
+      return { address: last.address, ...counts(g), lastId: last.id, lastAt: iso(receivedAt(last.id)), expiresAt: iso(expiresAt(g.at(-1)!.id)), subject, from }
     }),
     next: groups.length > PAGE ? page.at(-1)![0]!.id : null,
     total: all.length,

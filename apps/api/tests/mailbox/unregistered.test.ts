@@ -20,7 +20,7 @@ const get = async (path: string, query: Record<string, string> = {}) => {
   return JSON.parse((await dispatch({ method: 'GET', path: `/api${path}`, query, headers: { authorization: `Bearer ${token}` }, rawBody: null })).body)
 }
 const register = (address: string) => call('POST', '/api/aliases', { token, body: { address, name: 'Serviço' } })
-const total = async () => (await get('/unregistered/count')).total
+const total = async () => (await get('/unregistered')).total
 
 beforeAll(async () => { await createUser('eu@exemplo.com'); token = await login('eu@exemplo.com') })
 beforeEach(() => { for (const dir of ['mail', 'raw', 'expiring', 'config/aliases.json']) rmSync(join(process.env.LOCAL_DATA_DIR!, dir), { recursive: true, force: true }) })
@@ -32,7 +32,7 @@ describe('não cadastrados', () => {
     await send('a', 0)
     const { groups, total: all, next } = await get('/unregistered')
     expect([all, next]).toEqual([3, null])
-    expect(groups).toMatchObject([{ address: 'a', messages: 2, subject: `ses-${n}` }, { address: 'b', messages: 1 }])
+    expect(groups).toMatchObject([{ address: 'a', messages: 2, unread: 2, subject: `ses-${n}` }, { address: 'b', messages: 1 }])
     expect((Date.parse(groups[0].expiresAt) - Date.now()) / DAY).toBeCloseTo(4, 2)
     expect((await get('/messages')).total).toBe(0)
     const messages = (await get('/messages', { box: 'unregistered', address: 'a' })).messages
@@ -103,5 +103,19 @@ describe('não cadastrados', () => {
       cursor = page.next
     } while (cursor)
     expect(seen).toEqual(Array.from({ length: 230 }, (_, i) => `spam${i}`))
+  })
+
+  it('lida fora do inventário continua lida depois do cadastro', async () => {
+    await send('a')
+    await send('a')
+    await send('b')
+    const [first] = (await get('/messages', { box: 'unregistered', address: 'a' })).messages
+    await call('POST', `/api/messages/unregistered/a/${first.id}/read`, { token })
+    expect(await get('/unread')).toEqual({ registered: 0, unregistered: 2 })
+    expect((await get('/unregistered')).groups.find((g: { address: string }) => g.address === 'a').unread).toBe(1)
+    expect((await register('a')).body.alias).toMatchObject({ messages: 2, unread: 1 })
+    expect(await get('/unread')).toEqual({ registered: 1, unregistered: 1 })
+    expect((await get('/messages')).messages.find((m: { id: string }) => m.id === first.id).read).toBe(true)
+    expect(await listKeys('expiring/')).toHaveLength(2) // só os dois arquivos de b
   })
 })

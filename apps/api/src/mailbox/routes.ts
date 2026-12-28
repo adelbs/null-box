@@ -6,4 +6,8 @@ export const mailboxRoutes: Route[] = [
   { method: 'GET',  path: '/aliases', load: h('listAliases') },
   { method: 'POST', path: '/aliases', load: h('postAlias') },
   { method: 'PUT',  path: '/aliases/:address', load: h('putAlias') },
+  { method: 'GET',  path: '/messages', load: h('listMessages') },
+  { method: 'GET',  path: '/messages/:box/:address/:id', load: h('getMessage') },
+  { method: 'POST', path: '/messages/:box/:address/:id/read', load: h('readOne') },
+  { method: 'DELETE', path: '/messages/:box/:address/:id', load: h('removeMessage') },
 ]

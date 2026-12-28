@@ -18,5 +18,9 @@ Todas as rotas ficam sob `/api`, na mesma origem do app. A tabela é conferida c
 | `GET /aliases` | sim | `{ domain, aliases }`: o inventário, com a quantidade de mensagens de cada alias |
 | `POST /aliases` | sim | `{ address, service, note? }`: `address` é o que vem antes do `@`. 409 se já existe, mesmo desativado |
 | `PUT /aliases/:address` | sim | `{ service?, note?, active? }`: o endereço não muda, e alias não é excluído |
+| `GET /messages` | sim | `?address&cursor`: `{ messages, next, total }`, da mais nova para a mais antiga, 50 por vez. Sem `address`, de todos os aliases |
+| `GET /messages/:box/:address/:id` | sim | `{ message, body }`. `box` é `registered` ou `unregistered`. O HTML vem como chegou: quem exibe sanitiza |
+| `POST /messages/:box/:address/:id/read` | sim | Marca como lida |
+| `DELETE /messages/:box/:address/:id` | sim | Exclui a mensagem e o original |
 
 Erro: status HTTP e `{ message }`. Toda resposta leva `X-App-Version` e `Cache-Control: no-store`.

@@ -1,6 +1,6 @@
 // Peças pequenas repetidas nas telas do Null Box.
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/platform/ui/button'
@@ -15,11 +15,14 @@ export const CopyAddress = ({ address, label }: { address: string; label?: strin
     onClick={() => copyText(address, 'Endereço copiado')}><Copy className="size-4" /> {label}</Button>
 )
 
-export const BackLink = ({ to, children }: { to: string; children: ReactNode }) => (
-  <Link to={to} className="mb-3 inline-flex items-center gap-1.5 rounded text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring">
+/** Volta para a tela anterior do app, na posição em que estava; aberto direto pelo endereço, vai para `to` */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  const navigate = useNavigate()
+  return <Link to={to} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || !(window.history.state?.idx > 0)) return; e.preventDefault(); navigate(-1) }}
+    className="mb-3 inline-flex items-center gap-1.5 rounded text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring">
     <ArrowLeft className="size-4" /> {children}
   </Link>
-)
+}
 
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => (
   <Card className="px-6 py-10 text-center">

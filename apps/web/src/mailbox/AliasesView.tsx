@@ -24,7 +24,7 @@ export default function AliasesView() {
       {error && <LoadError message={error} onRetry={load} />}
       {!aliases && !error && <Loading />}
       {aliases?.length === 0 && (
-        <Empty title="Nenhum alias cadastrado">Qualquer endereço <span className="break-all">@{domain}</span> já recebe. Cadastre os que você usa para guardar as mensagens deles.</Empty>
+        <Empty title="Nenhum alias cadastrado">Qualquer endereço <span className="[overflow-wrap:anywhere]">@{domain}</span> já recebe. Cadastre os que você usa para guardar as mensagens deles.</Empty>
       )}
       {!!aliases?.length && (
         <>

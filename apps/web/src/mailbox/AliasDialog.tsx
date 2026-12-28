@@ -56,7 +56,7 @@ export function AliasDialog({ open, onClose, onSaved, alias, address: known }: P
           <Label htmlFor="alias-address">Endereço</Label>
           <Input id="alias-address" value={address} disabled={!!fixed} maxLength={200} placeholder="Ex.: loja" onChange={e => setAddress(e.target.value)}
             autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} />
-          <p className="mt-1.5 break-all text-sm text-muted-foreground">
+          <p className="mt-1.5 [overflow-wrap:anywhere] text-sm text-muted-foreground">
             {address.includes('@') ? address.trim().toLowerCase() : `${address.trim().toLowerCase() || 'loja'}@${domain}`}
           </p>
         </div>

@@ -10,6 +10,7 @@ import { Card } from '@/platform/ui/card'
 import { Dialog } from '@/platform/ui/dialog'
 import { AliasDialog } from './AliasDialog'
 import { useAliasStore, type Alias } from './aliasStore'
+import { MessageList } from './MessageList'
 import { BackLink, CopyAddress, Empty, LoadError, Loading } from './parts'
 
 export default function AliasView() {
@@ -32,7 +33,7 @@ export default function AliasView() {
 
   return (
     <>
-      <BackLink to="/aliases">Aliases</BackLink>
+      <BackLink to="/aliases">Voltar</BackLink>
       {error && <LoadError message={error} onRetry={load} />}
       {!aliases && !error && <Loading />}
       {aliases && !alias && <Empty title="Alias não encontrado" />}
@@ -43,7 +44,7 @@ export default function AliasView() {
               <h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight">{alias.service}</h1>
               {!alias.active && <Badge>Desativado</Badge>}
             </div>
-            <p className="mt-1 break-all text-[15px]">{alias.address}@{domain}</p>
+            <p className="mt-1 [overflow-wrap:anywhere] text-[15px]">{alias.address}@{domain}</p>
             {alias.note && <p className="mt-3 whitespace-pre-wrap break-words text-sm">{alias.note}</p>}
             <p className="mt-3 text-xs text-muted-foreground">Cadastrado em {formatDateTime(alias.createdAt)}{!alias.active && '. Mensagens novas são descartadas.'}</p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -52,6 +53,8 @@ export default function AliasView() {
               <Button variant="secondary" loading={busy && !confirming} onClick={() => alias.active ? setConfirming(true) : setActive(true)}><Power className="size-4" /> {alias.active ? 'Desativar' : 'Reativar'}</Button>
             </div>
           </Card>
+          <h2 className="mb-3 text-lg font-semibold tracking-tight">Mensagens</h2>
+          <MessageList query={new URLSearchParams({ address }).toString()} empty={<Empty title="Nenhuma mensagem para este alias" />} />
           <AliasDialog open={editing} onClose={() => setEditing(false)} alias={alias} />
           <Dialog open={confirming} onClose={() => setConfirming(false)} title="Desativar alias?" footer={<Button loading={busy} onClick={() => setActive(false)}>Desativar</Button>}>
             <p className="text-[15px]">As mensagens novas para este endereço serão descartadas, inclusive as de recuperação de senha. As antigas ficam, e dá para reativar depois.</p>

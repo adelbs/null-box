@@ -1,6 +1,6 @@
 # Publicação
 
-Nada foi publicado ainda. O endereço será https://nb.exemplo.com, e os e-mails chegam em `qualquer-coisa@nb.exemplo.com`. O domínio e os nomes da conta estão em `infra/samconfig.toml`, ignorado pelo Git; comece copiando `infra/samconfig.example.toml`.
+O app fica em https://nb.exemplo.com, e os e-mails chegam em `qualquer-coisa@nb.exemplo.com`. O domínio e os nomes da conta estão em `infra/samconfig.toml`, ignorado pelo Git; comece copiando `infra/samconfig.example.toml`.
 
 O app usa um **subdomínio só dele**: todo e-mail desse nome vai para a AWS. O domínio principal continua recebendo onde já recebe.
 
@@ -11,7 +11,7 @@ Precisa do AWS CLI, do SAM CLI e do domínio em uma zona do Route 53, na região
 1. `npm run deploy:base`: bucket de dados e bucket de pacotes (stack `nb-base`).
 2. `npm run deploy:secret`: chave que assina as sessões, no SSM. Não sobrescreve uma existente.
 3. Criar o usuário IAM `nb-deploy` com as políticas `infra/iam-deploy-policy.json` e `infra/iam-deploy-policy-email.json`, trocando `CONTA` e `ZONA`, e configurar o perfil `nb-deploy` no computador.
-4. `npm run user:add -- voce@exemplo.com "Nome"`. É o e-mail que recebe o código de acesso: use um **de fora** deste app, ou você pode ficar sem entrar. Com o SES em sandbox, ele e o domínio do remetente precisam estar verificados no SES.
+4. `DATA_BUCKET=<DataBucketName> npm run user:add -- voce@exemplo.com "Nome"`, com o bucket de dados que está em `infra/samconfig.toml`. É o e-mail que recebe o código de acesso: use um **de fora** deste app, ou você pode ficar sem entrar. Com o SES em sandbox, ele e o domínio do remetente precisam estar verificados no SES.
 5. `npm run deploy`, com `ReceiveEmail=nao`. Entrar no app e conferir.
 6. Ligar o recebimento, como abaixo.
 

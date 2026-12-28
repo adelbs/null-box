@@ -28,4 +28,3 @@ Caixa de e-mail fantasma, para usar em cadastro de contas de serviços online e 
 - Mensagem recebida é conteúdo hostil: HTML sanitizado e isolado do app, imagens externas bloqueadas por padrão.
 - Remetente, assunto, endereço e conteúdo de mensagens não vão para o log.
 - Mensagem de alias cadastrado só é excluída por pedido da pessoa. A dos não cadastrados vence em 7 dias.
-- Nada foi publicado ainda.

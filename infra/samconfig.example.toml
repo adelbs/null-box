@@ -14,7 +14,7 @@ s3_prefix = "nb-app"
 tags = "project=nb-app"
 parameter_overrides = [
   "DataBucketName=nb-data-CONTA-us-east-1-an",
-  "AppDomainName=app.exemplo.com",
+  "AppDomainName=nb.exemplo.com",
   "HostedZoneId=ZONA",
   "SesFromEmail=no-reply@exemplo.com",
   "AlertEmail=voce@exemplo.com",

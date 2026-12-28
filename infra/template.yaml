@@ -4,6 +4,7 @@ Description: nb-app — PWA + API. Todo recurso leva o prefixo "nb-".
 
 # CloudFront (domínio próprio) → /* no S3 nb-app-… (privado, via OAC) e /api/* no API Gateway → Lambda nb-api.
 # A Lambda usa o S3 nb-data-… (stack nb-base), a chave do JWT no SSM (npm run deploy:secret) e o SES.
+# E-mails recebidos: MX → regra do SES → S3 (inbound/) → Lambda nb-inbound. O que falha três vezes vai para uma fila.
 # O domínio do remetente já está verificado no SES e não é gerenciado aqui. Precisa ficar em us-east-1 (certificado).
 
 Parameters:
@@ -19,6 +20,28 @@ Parameters:
   JwtSecretParam:
     Type: String
     Default: /nb/jwt-secret
+  ReceiveEmail:
+    Type: String
+    AllowedValues: ['sim', 'nao']
+    Default: 'nao'
+    Description: Cria o MX e a regra do SES. Ligar por último, com o app funcionando; desligar interrompe o recebimento
+  ReceiptRuleSetName:
+    Type: String
+    Default: ''
+    Description: Conjunto de regras do SES que já está ativo na conta. Só há um ativo por região, e ele não é criado aqui
+  AlertEmail:
+    Type: String
+    Description: Recebe os avisos de falha e de volume. Use um e-mail de fora deste app
+
+Conditions:
+  Receive: !Equals [!Ref ReceiveEmail, 'sim']
+
+Rules:
+  RuleSetRequired:
+    RuleCondition: !Equals [!Ref ReceiveEmail, 'sim']
+    Assertions:
+      - Assert: !Not [!Equals [!Ref ReceiptRuleSetName, '']]
+        AssertDescription: Para receber e-mails, informe ReceiptRuleSetName
 
 Resources:
 
@@ -211,7 +234,7 @@ Resources:
       Runtime: nodejs24.x
       Architectures: [arm64]
       MemorySize: 1024
-      Timeout: 15
+      Timeout: 29  # cadastrar um alias pode levar centenas de mensagens; a API espera no máximo 30 s
       LoggingConfig:
         LogGroup: !Ref ApiLogGroup
       Environment:
@@ -219,6 +242,7 @@ Resources:
           DATA_BUCKET: !Ref DataBucketName
           JWT_SECRET_PARAM: !Ref JwtSecretParam
           SES_FROM: !Ref SesFromEmail
+          MAIL_DOMAIN: !Ref AppDomainName
       Policies:
         - Statement:
             # ListBucket: sem ele, arquivo inexistente responde "acesso negado" em vez de "não existe"
@@ -228,6 +252,13 @@ Resources:
             - Effect: Allow
               Action: [s3:GetObject, s3:PutObject]
               Resource: !Sub 'arn:aws:s3:::${DataBucketName}/*'
+            # Excluir só mensagens: o inventário e os usuários ficam de fora
+            - Effect: Allow
+              Action: s3:DeleteObject
+              Resource:
+                - !Sub 'arn:aws:s3:::${DataBucketName}/mail/*'
+                - !Sub 'arn:aws:s3:::${DataBucketName}/raw/*'
+                - !Sub 'arn:aws:s3:::${DataBucketName}/expiring/*'
             - Effect: Allow
               Action: ssm:GetParameter
               Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${JwtSecretParam}'
@@ -245,6 +276,153 @@ Resources:
         Default:
           Type: HttpApi
           Properties: { ApiId: !Ref Api }  # sem Path = $default, todas as demais rotas
+
+  # ── Recebimento de e-mails ──────────────────────────────────────────────────
+
+  # MX convive com os registros A e AAAA de alias no mesmo nome (com CNAME não conviveria)
+  MailDnsRecord:
+    Type: AWS::Route53::RecordSet
+    Condition: Receive
+    DependsOn: ReceiptRule  # só anuncia o endereço quando já há quem receba
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref AppDomainName
+      Type: MX
+      TTL: '300'
+      ResourceRecords:
+        - !Sub '10 inbound-smtp.${AWS::Region}.amazonaws.com'
+
+  # O domínio como destinatário vale para qualquer endereço @domínio, sem alcançar outros domínios da conta
+  ReceiptRule:
+    Type: AWS::SES::ReceiptRule
+    Condition: Receive
+    DependsOn: InboundPermission
+    Properties:
+      RuleSetName: !Ref ReceiptRuleSetName
+      Rule:
+        Name: nb-inbound
+        Enabled: true
+        ScanEnabled: true
+        TlsPolicy: Optional
+        Recipients:
+          - !Ref AppDomainName
+        Actions:
+          - S3Action:
+              BucketName: !Ref DataBucketName
+              ObjectKeyPrefix: inbound/
+          - LambdaAction:
+              FunctionArn: !GetAtt InboundFunction.Arn
+              InvocationType: Event
+
+  InboundPermission:
+    Type: AWS::Lambda::Permission
+    Condition: Receive
+    Properties:
+      FunctionName: !Ref InboundFunction
+      Action: lambda:InvokeFunction
+      Principal: ses.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub 'arn:aws:ses:${AWS::Region}:${AWS::AccountId}:receipt-rule-set/${ReceiptRuleSetName}:receipt-rule/nb-inbound'
+
+  InboundLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/nb-inbound
+      RetentionInDays: 30
+
+  # Mesmo pacote da API, em função separada: uma enxurrada de e-mails não ocupa o app, e esta não lê segredos
+  InboundFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: nb-inbound
+      CodeUri: ../apps/api/dist
+      Handler: lambda.inbound
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      MemorySize: 1024
+      Timeout: 60
+      ReservedConcurrentExecutions: 5  # o excedente espera na fila da própria Lambda
+      LoggingConfig:
+        LogGroup: !Ref InboundLogGroup
+      Environment:
+        Variables:
+          DATA_BUCKET: !Ref DataBucketName
+          MAIL_DOMAIN: !Ref AppDomainName
+      EventInvokeConfig:
+        MaximumRetryAttempts: 2
+        MaximumEventAgeInSeconds: 21600
+      DeadLetterQueue:
+        Type: SQS
+        TargetArn: !GetAtt InboundFailures.Arn
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !Sub 'arn:aws:s3:::${DataBucketName}'
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub 'arn:aws:s3:::${DataBucketName}/config/aliases.json'
+            - Effect: Allow
+              Action: [s3:GetObject, s3:DeleteObject]
+              Resource: !Sub 'arn:aws:s3:::${DataBucketName}/inbound/*'
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+              Resource:
+                - !Sub 'arn:aws:s3:::${DataBucketName}/mail/*'
+                - !Sub 'arn:aws:s3:::${DataBucketName}/raw/*'
+                - !Sub 'arn:aws:s3:::${DataBucketName}/expiring/*'
+
+  # Eventos que falharam em todas as tentativas. O original continua em inbound/ por 30 dias
+  InboundFailures:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: nb-inbound-failures
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: nb-alerts
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlertEmail
+
+  InboundFailuresAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nb-inbound-failures
+      AlarmDescription: Há e-mail recebido que o app não conseguiu guardar. Ver docs/deploy.md
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt InboundFailures.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  InboundVolumeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nb-inbound-volume
+      AlarmDescription: Mais de 500 e-mails em uma hora. Para interromper, ver docs/deploy.md
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref InboundFunction
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 500
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
 
 Outputs:
   AppUrl:

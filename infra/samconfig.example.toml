@@ -17,4 +17,8 @@ parameter_overrides = [
   "AppDomainName=app.exemplo.com",
   "HostedZoneId=ZONA",
   "SesFromEmail=no-reply@exemplo.com",
+  "AlertEmail=voce@exemplo.com",
+  # Recebimento: ligar por último ("sim"), com o app funcionando. O conjunto de regras do SES já precisa estar ativo.
+  "ReceiveEmail=nao",
+  "ReceiptRuleSetName=CONJUNTO",
 ]

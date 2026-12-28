@@ -1,19 +1,66 @@
 # Publicação
 
-Nada foi publicado ainda. O endereço será https://app.exemplo.com. O domínio e os nomes estão em `infra/samconfig.toml`.
+Nada foi publicado ainda. O endereço será https://nb.exemplo.com, e os e-mails chegam em `qualquer-coisa@nb.exemplo.com`. O domínio e os nomes da conta estão em `infra/samconfig.toml`, ignorado pelo Git; comece copiando `infra/samconfig.example.toml`.
+
+O app usa um **subdomínio só dele**: todo e-mail desse nome vai para a AWS. O domínio principal continua recebendo onde já recebe.
 
 ## Primeira vez
 
-Os passos 1 a 4 usam a conta de administrador (`AWS_PROFILE`), que tem acesso amplo.
+Precisa do AWS CLI, do SAM CLI e do domínio em uma zona do Route 53, na região `us-east-1`. Os passos 1 a 4 usam a conta de administrador (`AWS_PROFILE`), que tem acesso amplo.
 
 1. `npm run deploy:base`: bucket de dados e bucket de pacotes (stack `nb-base`).
 2. `npm run deploy:secret`: chave que assina as sessões, no SSM. Não sobrescreve uma existente.
-3. Criar o usuário IAM `nb-deploy` com a política `infra/iam-deploy-policy.json` e configurar o perfil `nb-deploy` no computador.
-4. `npm run user:add -- email@dominio "Nome"`. O e-mail precisa estar verificado no SES, que está em sandbox. O remetente `exemplo.com` já está verificado.
-5. `npm run deploy`.
+3. Criar o usuário IAM `nb-deploy` com as políticas `infra/iam-deploy-policy.json` e `infra/iam-deploy-policy-email.json`, trocando `CONTA` e `ZONA`, e configurar o perfil `nb-deploy` no computador.
+4. `npm run user:add -- voce@exemplo.com "Nome"`. É o e-mail que recebe o código de acesso: use um **de fora** deste app, ou você pode ficar sem entrar. Com o SES em sandbox, ele e o domínio do remetente precisam estar verificados no SES.
+5. `npm run deploy`, com `ReceiveEmail=nao`. Entrar no app e conferir.
+6. Ligar o recebimento, como abaixo.
+
+## Ligar o recebimento
+
+1. Verificar no SES o domínio que vai receber. Se só o domínio principal estiver verificado e a mensagem de teste não chegar, verificar também o subdomínio.
+2. Ver se já há um conjunto de regras ativo. A conta só pode ter **um por região**: ativar outro desliga o recebimento de quem usa o atual.
+
+   ```bash
+   aws ses describe-active-receipt-rule-set --region us-east-1 --query Metadata.Name
+   ```
+
+   Se houver, usar o nome dele. Se não houver, criar e ativar um:
+
+   ```bash
+   aws ses create-receipt-rule-set --region us-east-1 --rule-set-name principal
+   ```
+
+   ```bash
+   aws ses set-active-receipt-rule-set --region us-east-1 --rule-set-name principal
+   ```
+
+3. Em `infra/samconfig.toml`, pôr o nome em `ReceiptRuleSetName` e mudar `ReceiveEmail` para `sim`.
+4. `npm run deploy:infra`. Cria a regra `nb-inbound` nesse conjunto e depois o registro MX.
+5. Confirmar a inscrição que a AWS envia para o `AlertEmail`.
+6. De outro e-mail, enviar para um alias cadastrado, um não cadastrado e um desativado.
+
+## Avisos e problemas
+
+- **`nb-inbound-volume`:** mais de 500 e-mails em uma hora. Para interromper, voltar `ReceiveEmail` para `nao` e rodar `npm run deploy:infra`. O MX sai do ar, e quem enviar recebe erro.
+- **`nb-inbound-failures`:** o app tentou três vezes e não guardou um e-mail. O evento fica 14 dias na fila `nb-inbound-failures`, e o original, 30 dias em `inbound/`. Ver a causa no log `/aws/lambda/nb-inbound`, corrigir e reenviar o evento: o corpo da mensagem da fila é a entrada da função.
+
+  ```bash
+  aws lambda invoke --region us-east-1 --function-name nb-inbound --cli-binary-format raw-in-base64-out --payload file://evento.json /dev/null
+  ```
+
+  Reenviar mais de uma vez não duplica mensagens. Depois, apagar o evento da fila.
+
+## Quanto tempo os dados ficam
+
+| O quê | Prazo |
+|---|---|
+| Mensagens de aliases cadastrados | Até serem excluídas no app |
+| Versões antigas e mensagens excluídas | 180 dias, só pela AWS |
+| Mensagens de endereços não cadastrados | 7 dias no app; os arquivos saem do S3 cerca de dois dias depois |
+| Logs, sem dados das mensagens | 30 dias |
 
 ## Atualizações
 
 - `npm run deploy` publica API e site; `deploy:infra` e `deploy:web`, só uma parte. Para rodar só as travas: `npm run deploy -- --conferir`.
-- O comando exige a `main` sem alterações pendentes, roda testes e tipos, mostra as mudanças na AWS e pede confirmação. No fim, cria a tag `vX.Y.Z` com as release notes do pacote.
+- O comando exige a `main` sem alterações pendentes, roda testes e tipos, mostra as mudanças na AWS e pede confirmação. No fim, cria a tag `vX.Y.Z` com as notas da versão.
 - A tag fica só no computador até ser enviada com `git push origin vX.Y.Z`.

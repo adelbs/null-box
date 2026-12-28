@@ -111,7 +111,7 @@ describe('conteúdo', () => {
     await send(sample('confirmacao'), ['loja@nb.exemplo.com'])
     expect(await messages('registered')).toMatchObject([{ subject: 'Confirme seu cadastro — código 482913', from: { name: 'Loja Horizonte' }, attachments: [] }])
     const body = await content('registered', 'loja')
-    expect(body.text).toContain('Seu código é 482913')
+    expect(body.text).toBe('') // o HTML basta
     expect(body.html).toContain('cid:logo@loja')
     expect(body.inline['logo@loja']).toMatch(/^data:image\/png;base64,iVBOR/)
   })

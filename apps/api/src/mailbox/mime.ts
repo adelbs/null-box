@@ -5,7 +5,7 @@ import PostalMime, { type Address, type Email } from 'postal-mime'
 export const READ_LIMIT = 10 * 1024 * 1024
 /** A resposta da Lambda tem limite de 6 MB */
 const BODY_LIMIT = 1_000_000
-const INLINE_LIMIT = 2_000_000
+const INLINE_LIMIT = 1_500_000
 
 export interface Attachment { name: string; type: string; size: number }
 
@@ -18,6 +18,7 @@ export interface Header {
 }
 
 export interface Body {
+  /** Só quando não há HTML: os dois juntos poderiam passar do limite da resposta */
   text: string
   html: string
   /** Imagens que vieram dentro do e-mail: Content-ID → data URI */
@@ -69,8 +70,8 @@ export async function readBody(raw: Uint8Array): Promise<Body> {
       room -= sizeOf(a.content)
       inline[a.contentId!.replace(/^<|>$/g, '')] = `data:${a.mimeType};base64,${Buffer.from(a.content as ArrayBuffer).toString('base64')}`
     }
-    const text = fix(mail.text)
     const html = fix(mail.html)
+    const text = html.trim() ? '' : fix(mail.text)
     return { text: text.slice(0, BODY_LIMIT), html: html.slice(0, BODY_LIMIT), inline, truncated: text.length > BODY_LIMIT || html.length > BODY_LIMIT }
   } catch {
     // Sem interpretar: o começo do original, como texto

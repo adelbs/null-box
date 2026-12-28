@@ -35,9 +35,44 @@ Resources:
             Status: Enabled
             NoncurrentVersionExpiration:
               NoncurrentDays: 180
+            ExpiredObjectDeleteMarker: true
+          # Mensagens fora do inventário: 7 dias, como em apps/api/src/mailbox/messages.ts (conferido por teste).
+          # Aqui a versão antiga não fica: o prazo é para sumir de verdade.
+          - Id: nb-expira-nao-cadastrados
+            Status: Enabled
+            Prefix: expiring/
+            ExpirationInDays: 7
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
+          # Originais recém-chegados saem daqui assim que são organizados. O que sobra é de falha, e pode ser reprocessado.
+          - Id: nb-expira-recebidos
+            Status: Enabled
+            Prefix: inbound/
+            ExpirationInDays: 30
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
       Tags:
         - Key: project
           Value: nb-app
+
+  # O SES só grava na pasta de chegada, e só pela regra deste app
+  DataBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DataBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ses.amazonaws.com
+            Action: s3:PutObject
+            Resource: !Sub '${DataBucket.Arn}/inbound/*'
+            Condition:
+              StringEquals:
+                AWS:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                AWS:SourceArn: !Sub 'arn:aws:ses:${AWS::Region}:${AWS::AccountId}:receipt-rule-set/*:receipt-rule/nb-inbound'
 
   # Pacotes da Lambda enviados pelo sam deploy (só servem para rollback de deploys recentes)
   DeployBucket:

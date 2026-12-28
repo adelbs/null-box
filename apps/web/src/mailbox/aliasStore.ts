@@ -13,6 +13,7 @@ interface AliasState {
   search: string
   load(): Promise<void>
   save(alias: Alias): void
+  remove(address: string): void
   setSearch(search: string): void
 }
 
@@ -32,6 +33,7 @@ export const useAliasStore = create<AliasState>((set, get) => ({
     const others = (get().aliases ?? []).filter(a => a.address !== alias.address)
     set({ aliases: [...others, alias] })
   },
+  remove: address => set({ aliases: get().aliases?.filter(a => a.address !== address) ?? null }),
   setSearch: search => set({ search }),
 }))
 

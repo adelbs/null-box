@@ -33,7 +33,7 @@ Uso individual: uma instalação, uma pessoa. Hoje isso é resolvido à mão, le
 ## Telas
 
 1. **Entrada** (inicial): mensagens de todos os aliases, da mais nova para a mais antiga.
-2. **Aliases:** o inventário, com nome, endereço, situação, quantidade de mensagens e de não lidas. Cadastrar, com sugestão de endereço a partir do nome, editar, copiar, desativar e reativar.
+2. **Aliases:** o inventário, com nome, endereço, situação, quantidade de mensagens e de não lidas. Cadastrar, com sugestão de endereço a partir do nome, editar, copiar, desativar, reativar e excluir.
 3. **Alias:** dados do cadastro e as mensagens dele.
 4. **Mensagem:** leitura e exclusão. Anexos aparecem só pelo nome.
 5. **Não cadastrados:** mensagens para endereços fora do inventário, com a data em que serão excluídas e um botão para cadastrar o alias.
@@ -46,6 +46,7 @@ Caminho principal: inventar um alias no cadastro de um serviço, abrir o app, ve
 - **Aliases:** nome (só descritivo), endereço, URL do serviço, descrição, situação e data de criação. Maiúsculas e minúsculas não fazem diferença no endereço.
 - **Mensagens:** arquivo original e um resumo para as listas. São dados pessoais e podem conter códigos de acesso, então não vão para o log.
 - **Alias desativado:** as mensagens novas são descartadas na chegada, e as antigas ficam.
+- **Alias excluído:** as mensagens dele são excluídas junto, e as que chegarem depois vão para os não cadastrados.
 - **Exclusão:** a mensagem some do app na hora. A cópia de segurança (versões antigas do bucket) é apagada em até 180 dias.
 - Só o dono altera. O S3 basta: uma pessoa e pouco volume.
 

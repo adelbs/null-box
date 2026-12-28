@@ -105,3 +105,13 @@ export async function updateAlias(address: string, input: { name?: unknown; url?
     return { ...alias }
   }))!
 }
+
+/** Tira do inventário. As mensagens são excluídas à parte: ver deleteAlias em handlers.ts. */
+export async function removeAlias(address: string): Promise<void> {
+  await change(aliases => {
+    const at = aliases.findIndex(a => a.address === address)
+    if (at < 0) throw new HttpError(404, 'Alias não encontrado')
+    aliases.splice(at, 1)
+    return true
+  })
+}

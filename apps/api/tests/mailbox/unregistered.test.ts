@@ -118,4 +118,32 @@ describe('não cadastrados', () => {
     expect((await get('/messages')).messages.find((m: { id: string }) => m.id === first.id).read).toBe(true)
     expect(await listKeys('expiring/')).toHaveLength(2) // só os dois arquivos de b
   })
+
+  it('excluir o alias apaga tudo dele, só dele, e o que chega depois vai para os não cadastrados', async () => {
+    await register('loja')
+    await register('loja2')
+    for (let i = 0; i < 60; i++) await send('loja', i / 10)
+    await send('loja2')
+    const { id } = (await get('/messages', { address: 'loja' })).messages[0]
+    await call('POST', `/api/messages/registered/loja/${id}/read`, { token })
+
+    expect((await call('DELETE', '/api/aliases/loja', { token })).status).toBe(200)
+    expect((await get('/aliases')).aliases).toMatchObject([{ address: 'loja2', messages: 1 }])
+    expect((await get('/messages')).total).toBe(1)
+    expect([...await listKeys('mail/'), ...await listKeys('raw/')]).toHaveLength(2)
+    expect((await call('GET', `/api/messages/registered/loja/${id}`, { token })).status).toBe(404)
+    expect((await call('DELETE', '/api/aliases/loja', { token })).status).toBe(404)
+
+    await send('loja')
+    expect((await get('/unregistered')).groups).toMatchObject([{ address: 'loja', messages: 1 }])
+    expect((await register('loja')).body.alias).toMatchObject({ messages: 1, unread: 1 }) // cadastrar de novo não traz as antigas
+  })
+
+  it('excluir alias desativado: o que era descartado passa a ir para os não cadastrados', async () => {
+    await createAlias({ address: 'velho', name: 'Velho' })
+    await updateAlias('velho', { active: false })
+    await call('DELETE', '/api/aliases/velho', { token })
+    await send('velho')
+    expect(await total()).toBe(1)
+  })
 })

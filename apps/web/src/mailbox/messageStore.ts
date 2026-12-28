@@ -17,6 +17,8 @@ interface MessageState {
   more(query: string): Promise<void>
   setRead(id: string): void
   remove(id: string): void
+  /** Alias excluído: as mensagens dele saem de todas as listas */
+  removeAlias(address: string): void
 }
 
 const path = (query: string, cursor?: string | null) => {
@@ -53,6 +55,13 @@ export const useMessageStore = create<MessageState>((set, get) => {
     },
     setRead: id => edit(l => ({ ...l, messages: l.messages.map(m => (m.id === id ? { ...m, read: true } : m)) })),
     remove: id => edit(l => (l.messages.some(m => m.id === id) ? { ...l, messages: l.messages.filter(m => m.id !== id), total: l.total - 1 } : l)),
+    removeAlias: address => {
+      set(s => ({ lists: Object.fromEntries(Object.entries(s.lists).filter(([q]) => new URLSearchParams(q).get('address') !== address)) }))
+      edit(l => {
+        const messages = l.messages.filter(m => m.address !== address)
+        return { ...l, messages, total: l.total - (l.messages.length - messages.length) }
+      })
+    },
   }
 })
 

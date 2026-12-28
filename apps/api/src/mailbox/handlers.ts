@@ -1,6 +1,6 @@
 import { HttpError, json, parseBody, type ApiEvent } from '../platform/http.ts'
-import { createAlias, mailDomain, readAliases, updateAlias, type Alias } from './aliases.ts'
-import { adopt, deleteMessage, expiresAt, isMessageId, listEntries, receivedAt, markRead, readContent, readMessage, readMessages, type Box, type Entry, type ListedEntry, type Message } from './messages.ts'
+import { createAlias, mailDomain, readAliases, removeAlias, updateAlias, type Alias } from './aliases.ts'
+import { adopt, deleteAllMessages, deleteMessage, expiresAt, isMessageId, listEntries, receivedAt, markRead, readContent, readMessage, readMessages, type Box, type Entry, type ListedEntry, type Message } from './messages.ts'
 import type { Body } from './mime.ts'
 
 /** O alias como a API devolve */
@@ -50,6 +50,19 @@ export async function postAlias(e: ApiEvent) {
 }
 
 export const putAlias = async (e: ApiEvent) => json(200, { alias: await view(await updateAlias(e.params.address!, parseBody(e))) })
+
+/**
+ * As mensagens saem antes do alias: se parar no meio, ele continua no inventário e dá para excluir de novo. A segunda
+ * passada pega o que chegou nesse intervalo; o que vier depois vai para os não cadastrados.
+ */
+export async function deleteAlias(e: ApiEvent) {
+  const address = e.params.address!
+  if (!(await readAliases()).some(a => a.address === address)) throw new HttpError(404, 'Alias não encontrado')
+  await deleteAllMessages(address)
+  await removeAlias(address)
+  await deleteAllMessages(address)
+  return json(200, { ok: true })
+}
 
 const iso = (time: number) => new Date(time).toISOString()
 

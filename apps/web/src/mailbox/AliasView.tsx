@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { ExternalLink, Pencil, Power } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { ExternalLink, Pencil, Power, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/platform/lib/api'
+import { closeLayersThen } from '@/platform/lib/backLayers'
 import { formatDateTime } from '@/platform/lib/utils'
 import { Badge } from '@/platform/ui/badge'
 import { Button } from '@/platform/ui/button'
@@ -11,11 +12,15 @@ import { Dialog } from '@/platform/ui/dialog'
 import { AliasDialog } from './AliasDialog'
 import { useAliasStore, type Alias } from './aliasStore'
 import { MessageList } from './MessageList'
-import { BackLink, CopyAddress, Empty, LoadError, Loading } from './parts'
+import { useMessageStore } from './messageStore'
+import { BackLink, CopyAddress, Empty, LoadError, Loading, plural } from './parts'
+import { refreshUnread } from './unread'
 
 export default function AliasView() {
   const { address = '' } = useParams()
-  const { aliases, domain, error, load, save } = useAliasStore()
+  const { aliases, domain, error, load, save, remove } = useAliasStore()
+  const navigate = useNavigate()
+  const [deleting, setDeleting] = useState(false)
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -29,6 +34,24 @@ export default function AliasView() {
       setConfirming(false)
       toast.success(active ? 'Alias reativado' : 'Alias desativado')
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+
+  async function removeAlias() {
+    setBusy(true)
+    try {
+      await api.delete(`/aliases/${encodeURIComponent(address)}`)
+      toast.success('Alias excluído')
+      closeLayersThen(() => {
+        navigate('/aliases', { replace: true })
+        remove(address)
+        useMessageStore.getState().removeAlias(address)
+        void refreshUnread()
+      })
+    } catch (e) {
+      toast.error((e as Error).message)
+      setBusy(false)
+      void load() // a quantidade pode ter mudado, se parou no meio
+    }
   }
 
   return (
@@ -55,7 +78,8 @@ export default function AliasView() {
             <div className="mt-4 flex flex-wrap gap-2">
               <CopyAddress address={`${alias.address}@${domain}`} label="Copiar" />
               <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="size-4" /> Editar</Button>
-              <Button variant="secondary" loading={busy && !confirming} onClick={() => alias.active ? setConfirming(true) : setActive(true)}><Power className="size-4" /> {alias.active ? 'Desativar' : 'Reativar'}</Button>
+              <Button variant="secondary" loading={busy && !confirming && !deleting} onClick={() => alias.active ? setConfirming(true) : setActive(true)}><Power className="size-4" /> {alias.active ? 'Desativar' : 'Reativar'}</Button>
+              <Button variant="secondary" className="text-danger" onClick={() => { void load(); setDeleting(true) }}><Trash2 className="size-4" /> Excluir</Button>
             </div>
           </Card>
           <h2 className="mb-3 text-lg font-semibold tracking-tight">Mensagens</h2>
@@ -63,6 +87,12 @@ export default function AliasView() {
           <AliasDialog open={editing} onClose={() => setEditing(false)} alias={alias} />
           <Dialog open={confirming} onClose={() => setConfirming(false)} title="Desativar alias?" footer={<Button loading={busy} onClick={() => setActive(false)}>Desativar</Button>}>
             <p className="text-[15px]">As mensagens novas para este endereço serão descartadas, inclusive as de recuperação de senha. As antigas ficam, e dá para reativar depois.</p>
+          </Dialog>
+          <Dialog open={deleting} onClose={() => setDeleting(false)} title="Excluir alias?" footer={<Button variant="danger" loading={busy} onClick={removeAlias}>Excluir</Button>}>
+            <div className="space-y-3 text-[15px]">
+              <p>{alias.messages ? <>O alias e <strong>{plural(alias.messages, 'mensagem', 'mensagens')}</strong> serão excluídos. Não dá para recuperar por aqui.</> : 'O alias será excluído. Ele não tem mensagens.'}</p>
+              <p>O que continuar chegando vai para Não cadastrados. Para não receber mais, use Desativar.</p>
+            </div>
           </Dialog>
         </>
       )}

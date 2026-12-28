@@ -3,7 +3,7 @@
 import { deleteFile, readBytes } from '../platform/lib/storage.ts'
 import { mailDomain, readAliases } from './aliases.ts'
 import { READ_LIMIT, readHeader } from './mime.ts'
-import { adopt, messageId, saveMessage, type Message } from './messages.ts'
+import { adopt, deleteMessage, messageId, saveMessage, type Message } from './messages.ts'
 
 interface Verdict { status?: string }
 /** A parte usada do evento do SES (ação Lambda da regra de recebimento) */
@@ -25,6 +25,8 @@ function ourAddresses(recipients: string[]): string[] {
   return [...new Set(recipients.map(r => r.toLowerCase()).filter(r => r.endsWith(suffix)).map(r => r.slice(0, -suffix.length)))]
 }
 
+const isRegistered = async (address: string) => (await readAliases()).some(a => a.address === address)
+
 export async function receive({ mail, receipt }: SesEvent['Records'][number]['ses']): Promise<void> {
   if (!/^[\w-]+$/.test(mail.messageId)) throw new Error('Identificador inválido no evento do SES')
   const key = inboundKey(mail.messageId)
@@ -41,11 +43,17 @@ export async function receive({ mail, receipt }: SesEvent['Records'][number]['se
   for (const address of ourAddresses(receipt.recipients)) {
     const alias = aliases.find(a => a.address === address)
     if (alias && !alias.active) { count.discarded++; continue }
-    const box = alias ? 'registered' : 'unregistered'
-    await saveMessage(box, { id: messageId(mail.messageId, address, receivedAt), address, receivedAt, read: false, size: original.size, warning, ...header }, key)
+    const message: Message = { id: messageId(mail.messageId, address, receivedAt), address, receivedAt, read: false, size: original.size, warning, ...header }
+    let box: 'registered' | 'unregistered' = alias ? 'registered' : 'unregistered'
+    await saveMessage(box, message, key)
+    // O inventário pode ter mudado enquanto esta mensagem era guardada: alias excluído, ou cadastrado
+    if (box === 'registered' && !await isRegistered(address)) {
+      box = 'unregistered'
+      await saveMessage(box, message, key)
+      await deleteMessage({ box: 'registered', address, id: message.id })
+    }
+    if (box === 'unregistered' && await isRegistered(address)) await adopt(address)
     count[box]++
-    // O alias pode ter sido cadastrado enquanto esta mensagem era guardada
-    if (!alias && (await readAliases()).some(a => a.address === address)) await adopt(address)
   }
   await deleteFile(key)
   console.log('[recebimento]', mail.messageId, JSON.stringify({ ...count, unreadable: header.unreadable }))

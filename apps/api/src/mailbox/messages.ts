@@ -124,6 +124,12 @@ export async function deleteMessage(e: Entry): Promise<void> {
   await deleteFile(readKey(e))
 }
 
+/** Todas as mensagens de um alias cadastrado, pelas chaves: não sobra original nem marca de leitura sem resumo */
+export async function deleteAllMessages(address: string): Promise<void> {
+  // Os originais primeiro, como em deleteMessage
+  for (const kind of ['raw', 'mail']) await inBatches(await listKeys(`${kind}/${folder(address)}/`), deleteFile, 50)
+}
+
 /**
  * Leva para o inventário o que chegou antes do cadastro. Pode ser repetida, e rodar ao mesmo tempo que outra: copia antes
  * de apagar, e o id é o mesmo nos dois lugares.

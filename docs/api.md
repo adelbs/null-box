@@ -16,11 +16,13 @@ Todas as rotas ficam sob `/api`, na mesma origem do app. A tabela é conferida c
 | `POST /auth/tokens` | sim | `{ name }`: devolve `{ token, tokens }`. O valor só aparece aqui |
 | `DELETE /auth/tokens/:id` | sim | Revoga um token |
 | `GET /aliases` | sim | `{ domain, aliases }`: o inventário, com a quantidade de mensagens de cada alias |
-| `POST /aliases` | sim | `{ address, service, note? }`: `address` é o que vem antes do `@`. 409 se já existe, mesmo desativado |
+| `POST /aliases` | sim | `{ address, service, note? }`: `address` é o que vem antes do `@`. 409 se já existe, mesmo desativado. Leva para o inventário o que já chegou para ele |
 | `PUT /aliases/:address` | sim | `{ service?, note?, active? }`: o endereço não muda, e alias não é excluído |
-| `GET /messages` | sim | `?address&cursor`: `{ messages, next, total }`, da mais nova para a mais antiga, 50 por vez. Sem `address`, de todos os aliases |
+| `GET /messages` | sim | `?address&cursor&box`: `{ messages, next, total }`, da mais nova para a mais antiga, 50 por vez. Sem `address`, de todos os aliases. `box=unregistered`: fora do inventário, com `expiresAt` |
 | `GET /messages/:box/:address/:id` | sim | `{ message, body }`. `box` é `registered` ou `unregistered`. O HTML vem como chegou: quem exibe sanitiza |
 | `POST /messages/:box/:address/:id/read` | sim | Marca como lida |
 | `DELETE /messages/:box/:address/:id` | sim | Exclui a mensagem e o original |
+| `GET /unregistered` | sim | `?cursor`: `{ groups, next, total }`, mensagens fora do inventário por endereço. `total` conta mensagens |
+| `GET /unregistered/count` | sim | `{ total }`, para o menu |
 
 Erro: status HTTP e `{ message }`. Toda resposta leva `X-App-Version` e `Cache-Control: no-store`.

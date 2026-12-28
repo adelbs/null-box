@@ -8,12 +8,15 @@ import { formatDateTime } from '@/platform/lib/utils'
 import { Button } from '@/platform/ui/button'
 import { Card, CardHeader } from '@/platform/ui/card'
 import { Dialog } from '@/platform/ui/dialog'
+import { AliasDialog } from './AliasDialog'
 import { useAliasStore } from './aliasStore'
 import { MessageFrame } from './MessageFrame'
 import { senderOf, subjectOf } from './MessageList'
 import { useMessageStore, type FullMessage } from './messageStore'
-import { BackLink, copyText, Empty, Loading } from './parts'
+import { BackLink, copyText, Empty, formatDay, Loading } from './parts'
 import { linksInText, sanitizeMessage, type MessageLink } from './sanitize'
+import { useRegistered } from './useRegistered'
+import { useUnregisteredStore } from './unregisteredStore'
 
 const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 ** 2).toFixed(1).replace('.', ',')} MB`)
 
@@ -24,6 +27,8 @@ export default function MessageView() {
   const [data, setData] = useState<FullMessage | null>(null)
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [registering, setRegistering] = useState(false)
+  const onSaved = useRegistered()
   const [busy, setBusy] = useState(false)
   const { domain, load: loadAliases } = useAliasStore()
   const parent = box === 'unregistered' ? `/nao-cadastrados/${encodeURIComponent(address)}` : '/'
@@ -47,6 +52,7 @@ export default function MessageView() {
     try {
       await api.delete(path)
       useMessageStore.getState().remove(id)
+      if (box === 'unregistered') void useUnregisteredStore.getState().count()
       toast.success('Mensagem excluída')
       closeLayersThen(() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(parent, { replace: true })))
     } catch (e) { toast.error((e as Error).message); setBusy(false) }
@@ -70,6 +76,12 @@ export default function MessageView() {
               Para {m.service ? <Link to={`/aliases/${encodeURIComponent(m.address)}`} className="text-primary underline-offset-4 hover:underline">{m.service}</Link> : null} <span className="[overflow-wrap:anywhere]">{m.address}@{domain}</span>
             </p>
             <p className="mt-0.5 text-sm text-muted-foreground">{formatDateTime(m.receivedAt)}</p>
+            {m.expiresAt && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2 text-sm">
+                <span>Fora do inventário. Será excluída em {formatDay(m.expiresAt)}.</span>
+                <Button size="sm" onClick={() => setRegistering(true)}>Cadastrar alias</Button>
+              </div>
+            )}
             {!!m.attachments.length && (
               <ul className="mt-3 flex flex-wrap gap-2" aria-label="Anexos">
                 {m.attachments.map((a, i) => <li key={i} className="flex min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-xs"><Paperclip className="size-3.5 shrink-0" /><span className="truncate">{a.name}</span><span className="shrink-0 text-muted-foreground">{size(a.size)}</span></li>)}
@@ -81,6 +93,7 @@ export default function MessageView() {
           <Content body={data.body} />
         </>
       )}
+      <AliasDialog open={registering} address={address} onClose={() => setRegistering(false)} onSaved={onSaved} />
       <Dialog open={deleting} onClose={() => setDeleting(false)} title="Excluir mensagem?" footer={<Button variant="danger" loading={busy} onClick={remove}>Excluir</Button>}>
         <p className="text-[15px]">Ela sai do app na hora e não dá para recuperar por aqui.</p>
       </Dialog>

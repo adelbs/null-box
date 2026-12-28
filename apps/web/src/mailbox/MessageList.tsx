@@ -5,7 +5,7 @@ import { Badge } from '@/platform/ui/badge'
 import { Button } from '@/platform/ui/button'
 import { Card } from '@/platform/ui/card'
 import { useMessageStore, type Message } from './messageStore'
-import { LoadError, Loading } from './parts'
+import { formatDay, LoadError, Loading } from './parts'
 import { usePolling } from './usePolling'
 
 const WEEK = 7 * 24 * 60 * 60 * 1000
@@ -38,9 +38,10 @@ export function MessageList({ query, box = 'registered', showService, empty }: {
                 <span className="shrink-0 text-xs text-muted-foreground">{when(m.receivedAt)}</span>
               </div>
               <div className={cn('truncate text-[15px]', !m.read && 'font-medium')}>{subjectOf(m)}</div>
-              {(showService || m.warning) && (
+              {(showService || m.warning || m.expiresAt) && (
                 <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                   {showService && <span className="truncate">{m.service || m.address}</span>}
+                  {m.expiresAt && <span>Exclusão em {formatDay(m.expiresAt)}</span>}
                   {m.warning && <Badge tone="warning">{m.warning === 'virus' ? 'Possível vírus' : 'Possível spam'}</Badge>}
                 </div>
               )}

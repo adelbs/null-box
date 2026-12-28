@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentType } from 'react'
 import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom'
 import { LogOut, Menu, Settings, X, type LucideIcon } from 'lucide-react'
 import { closeLayersThen } from '../lib/backLayers'
@@ -9,7 +9,7 @@ import { Modal } from '../ui/dialog'
 import { InstallOffer } from './InstallOffer'
 import { Logo } from './Logo'
 
-export interface NavGroup { label?: string; items: { to: string; label: string; icon: LucideIcon }[] }
+export interface NavGroup { label?: string; items: { to: string; label: string; icon: LucideIcon; /** Contador à direita */ badge?: ComponentType }[] }
 
 /** Menu: o mesmo na lateral do computador e na gaveta do celular */
 function MenuContent({ nav }: { nav: NavGroup[] }) {
@@ -31,7 +31,7 @@ function MenuContent({ nav }: { nav: NavGroup[] }) {
                 }}
                 className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                   isActive ? 'bg-primary-soft text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                <item.icon className="size-[18px]" /> {item.label}
+                <item.icon className="size-[18px]" /> <span className="flex-1">{item.label}</span> {item.badge && <item.badge />}
               </NavLink>
             ))}
           </div>

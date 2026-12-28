@@ -40,4 +40,7 @@ export const LoadError = ({ message, onRetry }: { message: string; onRetry(): vo
 
 export const Loading = () => <div aria-label="Carregando" className="h-40 animate-pulse rounded-2xl bg-muted" />
 
+const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' })
+export const formatDay = (iso: string) => day.format(new Date(iso))
+
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`

@@ -10,4 +10,6 @@ export const mailboxRoutes: Route[] = [
   { method: 'GET',  path: '/messages/:box/:address/:id', load: h('getMessage') },
   { method: 'POST', path: '/messages/:box/:address/:id/read', load: h('readOne') },
   { method: 'DELETE', path: '/messages/:box/:address/:id', load: h('removeMessage') },
+  { method: 'GET',  path: '/unregistered', load: h('listUnregistered') },
+  { method: 'GET',  path: '/unregistered/count', load: h('countUnregistered') },
 ]

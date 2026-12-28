@@ -16,5 +16,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "dev-server.ts"]
+  "include": ["src", "tests", "dev-server.ts", "receive.ts"]
 }

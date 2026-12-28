@@ -1,0 +1,19 @@
+From: =?ISO-8859-1?Q?Jo=E3o_da_Concei=E7=E3o?= <joao@empresa.example>
+Subject: =?ISO-8859-1?Q?Sua_nota_fiscal_n=BA_123?=
+Date: Mon, 28 Dec 2026 12:15:00 -0300
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="m"
+
+--m
+Content-Type: text/html; charset=windows-1252
+Content-Transfer-Encoding: 8bit
+
+<p>Olá, João. A nota está em anexo – não é preciso responder.</p>
+
+--m
+Content-Type: application/pdf; name="nota.pdf"
+Content-Disposition: attachment; filename="nota.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSVFT0YK
+--m--

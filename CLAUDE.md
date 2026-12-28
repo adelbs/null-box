@@ -13,6 +13,7 @@ Caixa de e-mail fantasma, para usar em cadastro de contas de serviços online e 
 ## Comandos
 
 - `npm install`, `npm run seed` e `npm run dev`: app em http://localhost:5254, usuário `dev@null-box.local`, código de acesso no terminal.
+- `npm run receive -- --exemplos`: cadastros e mensagens fictícios. `npm run receive -- arquivo.eml loja [--dias 3]`: simula uma chegada.
 - `npm test`, `npm run typecheck`, `npm run build`.
 
 ## Regras

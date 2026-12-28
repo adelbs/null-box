@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch dev-server.ts",
     "seed": "node seed.mjs",
+    "receive": "node receive.ts",
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "TZ=UTC vitest run"
@@ -14,7 +15,8 @@
     "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/client-sesv2": "^3.1197.0",
     "@aws-sdk/client-ssm": "^3.1197.0",
-    "jose": "^6.3.1"
+    "jose": "^6.3.1",
+    "postal-mime": "^4.3.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

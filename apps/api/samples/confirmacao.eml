@@ -1,0 +1,42 @@
+From: "Loja Horizonte" <contato@loja-horizonte.example>
+To: loja@nb.exemplo.com
+Subject: =?UTF-8?Q?Confirme_seu_cadastro_=E2=80=94_c=C3=B3digo_482913?=
+Date: Mon, 28 Dec 2026 12:00:00 -0300
+Message-ID: <1@loja-horizonte.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Olá! Seu código é 482913.
+Ou confirme em https://loja-horizonte.example/confirmar?id=abc123
+
+--b1
+Content-Type: multipart/related; boundary="b2"
+
+--b2
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body style="font-family:sans-serif;background:#f3f3f3;margin:0;padding:24px">
+<table width="600" align="center" style="background:#fff;border-radius:8px"><tr><td style="padding:32px">
+<img src="cid:logo@loja" width="48" height="48" alt="Loja Horizonte">
+<h1 style="font-size:22px">Confirme seu cadastro</h1>
+<p>Olá! Use o código abaixo para concluir:</p>
+<p style="font-size:32px;letter-spacing:6px;font-weight:bold">482913</p>
+<p><a href="https://loja-horizonte.example/confirmar?id=abc123" style="background:#1a56db;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">Confirmar e-mail</a></p>
+<img src="https://loja-horizonte.example/banner.png" width="536" height="120" alt="Ofertas da semana">
+</td></tr></table></body></html>
+
+--b2
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-ID: <logo@loja>
+Content-Disposition: inline; filename="logo.png"
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgeNDwHwAFAQKAT40uXwAAAABJRU5ErkJggg==
+--b2--
+
+--b1--

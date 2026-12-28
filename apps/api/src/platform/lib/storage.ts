@@ -1,7 +1,7 @@
 // Dados em arquivos: S3 em produção, pasta local (LOCAL_DATA_DIR) em dev e nos testes.
 // Toda escrita é condicional: só grava se o arquivo não mudou desde a leitura. Por isso não existe gravação direta aqui.
-import { S3Client, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { S3Client, CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { join, dirname, relative } from 'node:path'
 
@@ -37,6 +37,48 @@ export async function readText(key: string): Promise<{ body: string; etag: strin
     if ((e as NodeJS.ErrnoException).code === 'ENOENT' || (e as Error).name === 'NoSuchKey') return null
     throw e
   }
+}
+
+/** Conteúdo cru, até o limite. size é o tamanho do arquivo inteiro. */
+export async function readBytes(key: string, limit: number): Promise<{ bytes: Uint8Array; size: number } | null> {
+  assertKey(key)
+  try {
+    if (process.env.LOCAL_DATA_DIR) {
+      const file = readFileSync(localPath(key))
+      return { bytes: new Uint8Array(file.subarray(0, limit)), size: file.length }
+    }
+    const res = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: key, Range: `bytes=0-${limit - 1}` }))
+    return { bytes: await res.Body!.transformToByteArray(), size: Number(res.ContentRange?.split('/')[1] ?? res.ContentLength) }
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT' || (e as Error).name === 'NoSuchKey') return null
+    if ((e as Error).name === 'InvalidRange') return { bytes: new Uint8Array(), size: 0 } // arquivo vazio
+    throw e
+  }
+}
+
+/** Copia sem passar pela memória. Só para conteúdo que nunca é editado. false = a origem não existe. */
+export async function copyFile(from: string, to: string): Promise<boolean> {
+  assertKey(from)
+  assertKey(to)
+  try {
+    if (process.env.LOCAL_DATA_DIR) {
+      mkdirSync(dirname(localPath(to)), { recursive: true })
+      copyFileSync(localPath(from), localPath(to))
+    } else {
+      await s3().send(new CopyObjectCommand({ Bucket: bucket(), Key: to, CopySource: `${bucket()}/${from.split('/').map(encodeURIComponent).join('/')}` }))
+    }
+    return true
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT' || (e as Error).name === 'NoSuchKey') return false
+    throw e
+  }
+}
+
+/** Excluir o que não existe não é erro. No S3, a versão antiga ainda fica pelo prazo do bucket. */
+export async function deleteFile(key: string): Promise<void> {
+  assertKey(key)
+  if (process.env.LOCAL_DATA_DIR) return rmSync(localPath(key), { force: true })
+  await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }))
 }
 
 /** Todas as chaves que começam com o prefixo, que é uma pasta terminada em "/" */

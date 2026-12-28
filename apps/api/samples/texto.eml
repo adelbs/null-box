@@ -1,0 +1,10 @@
+From: curso@escola.example
+Subject: Aula de hoje
+Date: Mon, 28 Dec 2026 12:10:00 -0300
+Content-Type: text/plain; charset=utf-8
+
+A aula de hoje começa às 19h.
+
+Material: https://escola.example/aulas/12?turma=noite
+Uma linha muito comprida sem espaços: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+<b>isto não é HTML</b>

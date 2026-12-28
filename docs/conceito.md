@@ -32,7 +32,7 @@ Uso individual: uma instalação, uma pessoa. Hoje isso é resolvido à mão, le
 ## Telas
 
 1. **Entrada** (inicial): mensagens de todos os aliases, da mais nova para a mais antiga.
-2. **Aliases:** o inventário, com nome, endereço, situação e quantidade de mensagens. Cadastrar, com sugestão de endereço aleatório, editar, copiar, desativar e reativar.
+2. **Aliases:** o inventário, com nome, endereço, situação e quantidade de mensagens. Cadastrar, com sugestão de endereço a partir do nome, editar, copiar, desativar e reativar.
 3. **Alias:** dados do cadastro e as mensagens dele.
 4. **Mensagem:** leitura e exclusão. Anexos aparecem só pelo nome.
 5. **Não cadastrados:** mensagens para endereços fora do inventário, com a data em que serão excluídas e um botão para cadastrar o alias.

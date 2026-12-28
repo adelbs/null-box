@@ -1,0 +1,71 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  nb-base — recursos permanentes do app, fora do stack da aplicação:
+  o bucket de dados (apagar o stack principal nunca apaga os dados) e o bucket dos pacotes do sam deploy.
+  Criar/atualizar (uma vez, antes do primeiro deploy):  npm run deploy:base
+
+Resources:
+  # Dados do app. Versionamento ligado: cada escrita substitui o arquivo inteiro, então as versões
+  # anteriores são o backup contra sobrescritas acidentais.
+  DataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub 'nb-data-${AWS::AccountId}-${AWS::Region}-an'
+      BucketNamespace: account-regional
+      VersioningConfiguration:
+        Status: Enabled
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          # Versões antigas guardadas por 180 dias
+          - Id: nb-expira-versoes-antigas
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 180
+      Tags:
+        - Key: project
+          Value: nb-app
+
+  # Pacotes da Lambda enviados pelo sam deploy (só servem para rollback de deploys recentes)
+  DeployBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub 'nb-deploy-${AWS::AccountId}-${AWS::Region}-an'
+      BucketNamespace: account-regional
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: nb-expira-pacotes-antigos
+            Status: Enabled
+            ExpirationInDays: 90
+      Tags:
+        - Key: project
+          Value: nb-app
+
+Outputs:
+  DataBucketName:
+    Value: !Ref DataBucket
+  DeployBucketName:
+    Value: !Ref DeployBucket

@@ -1,0 +1,85 @@
+/* Aparência. Cada app troca só a paleta (:root e .dark); os componentes usam bg-card, text-muted-foreground, bg-primary…
+   Ao mudar --background, trocar também em public/theme-init.js, lib/theme.ts, index.html e vite.config.ts. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --background: #f8f7f4;
+  --foreground: oklch(0.25 0.01 80);
+  --card: #fff;
+  --muted: oklch(0.95 0.005 85);
+  --muted-foreground: oklch(0.5 0.012 80);
+  --border: oklch(0.905 0.006 85);
+  --input: oklch(0.84 0.008 85);
+  --primary: oklch(0.47 0.1 45);
+  --primary-foreground: #fff;
+  --primary-soft: oklch(0.94 0.03 45);
+  --success: oklch(0.42 0.09 150);
+  --success-soft: oklch(0.94 0.04 150);
+  --warning: oklch(0.45 0.09 70);
+  --warning-soft: oklch(0.95 0.055 85);
+  --danger: oklch(0.52 0.19 27);
+  --danger-foreground: #fff;
+  --ring: oklch(0.47 0.1 45 / 0.35);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #171615;
+  --foreground: oklch(0.94 0.005 85);
+  --card: oklch(0.235 0.004 80);
+  --muted: oklch(0.285 0.005 80);
+  --muted-foreground: oklch(0.72 0.008 85);
+  --border: oklch(0.325 0.005 80);
+  --input: oklch(0.42 0.006 80);
+  --primary: oklch(0.77 0.11 45);
+  --primary-foreground: oklch(0.2 0.03 45);
+  --primary-soft: oklch(0.32 0.05 45);
+  --success: oklch(0.82 0.1 150);
+  --success-soft: oklch(0.32 0.05 150);
+  --warning: oklch(0.85 0.1 85);
+  --warning-soft: oklch(0.33 0.05 80);
+  --danger: oklch(0.72 0.16 25);
+  --danger-foreground: oklch(0.2 0.03 25);
+  --ring: oklch(0.77 0.11 45 / 0.4);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-ring: var(--ring);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --animate-shake: shake 0.3s;
+  --animate-enter: enter 0.14s ease-out;
+  --animate-sheet: sheet 0.2s ease-out;
+  --animate-drawer: drawer 0.2s ease-out;
+}
+
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+/* Troca de tela só com opacidade: transform num elemento de fora quebraria position: fixed */
+@keyframes enter { from { opacity: 0; } }
+@keyframes sheet { from { opacity: 0; transform: translateY(24px); } }
+@keyframes drawer { from { transform: translateX(-100%); } }
+
+@layer base {
+  * { border-color: var(--border); }
+  html { -webkit-tap-highlight-color: transparent; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button:not(:disabled) { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+}

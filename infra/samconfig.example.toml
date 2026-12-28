@@ -1,0 +1,20 @@
+# Usado por npm run deploy:infra. Sem `sam build`: o código sai pronto de apps/api/build.mjs. Nunca colocar segredos aqui.
+version = 0.1
+
+[default.global.parameters]
+stack_name = "nb-app"
+region = "us-east-1"
+
+[default.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true  # mostra as mudanças e pede confirmação antes de alterar a conta
+fail_on_empty_changeset = false
+s3_bucket = "nb-deploy-CONTA-us-east-1-an"  # stack nb-base
+s3_prefix = "nb-app"
+tags = "project=nb-app"
+parameter_overrides = [
+  "DataBucketName=nb-data-CONTA-us-east-1-an",
+  "AppDomainName=app.exemplo.com",
+  "HostedZoneId=ZONA",
+  "SesFromEmail=no-reply@exemplo.com",
+]

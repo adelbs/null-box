@@ -7,6 +7,7 @@ import { getVersion } from '../../scripts/version.mjs'
 process.env.LOCAL_DATA_DIR ??= join(import.meta.dirname, 'data')
 process.env.JWT_LOCAL_SECRET ??= 'dev-secret-local-com-pelo-menos-32-caracteres'
 process.env.OTP_SKIP_COOLDOWN ??= 'true' // só o hash fica guardado: pedir de novo mostra outro código no terminal
+process.env.MAIL_DOMAIN ??= 'nb.exemplo.com'
 process.env.APP_VERSION = getVersion()
 
 const { dispatch } = await import('./src/router.ts')

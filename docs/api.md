@@ -15,5 +15,8 @@ Todas as rotas ficam sob `/api`, na mesma origem do app. A tabela é conferida c
 | `GET /auth/tokens` | sim | Tokens de acesso, sem o valor |
 | `POST /auth/tokens` | sim | `{ name }`: devolve `{ token, tokens }`. O valor só aparece aqui |
 | `DELETE /auth/tokens/:id` | sim | Revoga um token |
+| `GET /aliases` | sim | `{ domain, aliases }`: o inventário, com a quantidade de mensagens de cada alias |
+| `POST /aliases` | sim | `{ address, service, note? }`: `address` é o que vem antes do `@`. 409 se já existe, mesmo desativado |
+| `PUT /aliases/:address` | sim | `{ service?, note?, active? }`: o endereço não muda, e alias não é excluído |
 
 Erro: status HTTP e `{ message }`. Toda resposta leva `X-App-Version` e `Cache-Control: no-store`.

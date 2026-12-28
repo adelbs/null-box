@@ -19,7 +19,7 @@ const get = async (path: string, query: Record<string, string> = {}) => {
   const { dispatch } = await import('../../src/router.ts')
   return JSON.parse((await dispatch({ method: 'GET', path: `/api${path}`, query, headers: { authorization: `Bearer ${token}` }, rawBody: null })).body)
 }
-const register = (address: string) => call('POST', '/api/aliases', { token, body: { address, service: 'Serviço' } })
+const register = (address: string) => call('POST', '/api/aliases', { token, body: { address, name: 'Serviço' } })
 const total = async () => (await get('/unregistered/count')).total
 
 beforeAll(async () => { await createUser('eu@exemplo.com'); token = await login('eu@exemplo.com') })
@@ -58,7 +58,7 @@ describe('não cadastrados', () => {
     const after = (await listEntries('registered')).map(e => e.id)
     expect(after).toEqual(before)
     expect(await total()).toBe(1)
-    expect((await get(`/messages/registered/loja/${after[0]}`))).toMatchObject({ message: { service: 'Serviço', expiresAt: null }, body: { text: expect.stringContaining('Texto') } })
+    expect((await get(`/messages/registered/loja/${after[0]}`))).toMatchObject({ message: { aliasName: 'Serviço', expiresAt: null }, body: { text: expect.stringContaining('Texto') } })
     expect(await listKeys('expiring/raw/')).toHaveLength(1)
   })
 
@@ -77,7 +77,7 @@ describe('não cadastrados', () => {
     await send('loja')
     await send('loja')
     const [json, raw] = [await listKeys('expiring/mail/'), await listKeys('expiring/raw/')]
-    await createAlias({ address: 'loja', service: 'Loja' }) // cadastrou e parou, com uma das mensagens já copiada
+    await createAlias({ address: 'loja', name: 'Loja' }) // cadastrou e parou, com uma das mensagens já copiada
     await copyFile(raw[0]!, raw[0]!.replace('expiring/', ''))
     await copyFile(json[0]!, json[0]!.replace('expiring/', ''))
     expect(await total()).toBe(0)
@@ -86,7 +86,7 @@ describe('não cadastrados', () => {
   })
 
   it('desativado não vai para a área: é descartado', async () => {
-    await createAlias({ address: 'velho', service: 'Velho' })
+    await createAlias({ address: 'velho', name: 'Velho' })
     await updateAlias('velho', { active: false })
     await send('velho')
     expect(await total()).toBe(0)

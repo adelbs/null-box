@@ -5,8 +5,8 @@ import type { Body } from './mime.ts'
 
 /** O alias como a API devolve */
 export interface AliasView extends Alias { messages: number }
-/** service vazio = fora do inventário */
-export interface MessageView extends Message { service: string; /** Só fora do inventário: quando será excluída */ expiresAt: string | null }
+/** aliasName vazio = fora do inventário */
+export interface MessageView extends Message { aliasName: string; /** Só fora do inventário: quando será excluída */ expiresAt: string | null }
 export interface MessagePage {
   messages: MessageView[]
   /** Cursor da próxima página; null = acabou */
@@ -42,7 +42,7 @@ const iso = (time: number) => new Date(time).toISOString()
 
 const toView = (messages: Message[], aliases: Alias[], box: Box): MessageView[] => messages.map(m => ({
   ...m,
-  service: aliases.find(a => a.address === m.address)?.service ?? '',
+  aliasName: aliases.find(a => a.address === m.address)?.name ?? '',
   expiresAt: box === 'unregistered' ? iso(expiresAt(m.id)) : null,
 }))
 

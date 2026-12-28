@@ -26,8 +26,8 @@ async function deliver(file: string, addresses: string[], daysAgo: number) {
 
 if (values.exemplos) {
   const sample = (name: string) => join(import.meta.dirname, 'samples', `${name}.eml`)
-  for (const [address, service, note] of [['loja', 'Loja Horizonte', 'Cupom de primeira compra'], ['curso', 'Escola de Idiomas', ''], ['notas', 'Empresa do João', '']]) {
-    await createAlias({ address, service, note }).catch(e => { if (!(e instanceof HttpError)) throw e }) // já existe
+  for (const [address, name, url, description] of [['loja', 'Loja Horizonte', 'loja-horizonte.example', 'Cupom de primeira compra'], ['curso', 'Escola de Idiomas', 'escola.example', ''], ['notas', 'Empresa do João', '', '']]) {
+    await createAlias({ address, name, url, description }).catch(e => { if (!(e instanceof HttpError)) throw e }) // já existe
   }
   await deliver(sample('confirmacao'), ['loja'], 0)
   await deliver(sample('texto'), ['curso'], 0.2)

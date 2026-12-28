@@ -39,10 +39,10 @@ useAuthStore.subscribe((now, before) => { if (now.token !== before.token && !now
 
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-/** Ativos primeiro, em ordem alfabética do serviço. A busca ignora acentos. */
+/** Ativos primeiro, em ordem alfabética do nome. A busca ignora acentos. */
 export function sortAliases(aliases: Alias[], search = ''): Alias[] {
   const term = plain(search.trim())
   return aliases
-    .filter(a => !term || plain(`${a.service} ${a.address} ${a.note}`).includes(term))
-    .sort((a, b) => Number(b.active) - Number(a.active) || a.service.localeCompare(b.service, 'pt-BR') || a.address.localeCompare(b.address))
+    .filter(a => !term || plain(`${a.name} ${a.address} ${a.url} ${a.description}`).includes(term))
+    .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'pt-BR') || a.address.localeCompare(b.address))
 }

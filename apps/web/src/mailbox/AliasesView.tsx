@@ -19,7 +19,7 @@ export default function AliasesView() {
 
   return (
     <>
-      <PageHeader title="Aliases" description="Qual endereço você usa em cada serviço."
+      <PageHeader title="Aliases" description="Os endereços que você usa em cada cadastro."
         actions={<Button disabled={!domain} onClick={() => setCreating(true)}><Plus className="size-4" /> Cadastrar</Button>} />
       {error && <LoadError message={error} onRetry={load} />}
       {!aliases && !error && <Loading />}
@@ -28,7 +28,7 @@ export default function AliasesView() {
       )}
       {!!aliases?.length && (
         <>
-          <Input type="search" aria-label="Buscar alias" placeholder="Buscar por serviço ou endereço" value={search} onChange={e => setSearch(e.target.value)} className="mb-4" />
+          <Input type="search" aria-label="Buscar alias" placeholder="Buscar por nome, endereço ou site" value={search} onChange={e => setSearch(e.target.value)} className="mb-4" />
           {!visible.length && <Empty title="Nada encontrado" />}
           {!!visible.length && (
             <Card className="divide-y overflow-hidden">
@@ -36,7 +36,7 @@ export default function AliasesView() {
                 <div key={a.address} className="flex items-center gap-1 pr-2 transition-colors hover:bg-muted/60">
                   <Link to={`/aliases/${encodeURIComponent(a.address)}`} className="min-w-0 flex-1 py-3.5 pl-5 outline-none focus-visible:bg-muted">
                     <div className="flex items-center gap-2">
-                      <span className={cn('truncate font-medium', !a.active && 'text-muted-foreground')}>{a.service}</span>
+                      <span className={cn('truncate font-medium', !a.active && 'text-muted-foreground')}>{a.name}</span>
                       {!a.active && <Badge>Desativado</Badge>}
                     </div>
                     <div className="truncate text-sm text-muted-foreground">{a.address}@{domain}</div>

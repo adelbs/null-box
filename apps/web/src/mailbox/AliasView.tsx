@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Pencil, Power } from 'lucide-react'
+import { ExternalLink, Pencil, Power } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/platform/lib/api'
 import { formatDateTime } from '@/platform/lib/utils'
@@ -41,11 +41,16 @@ export default function AliasView() {
         <>
           <Card className="mb-6 p-5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight">{alias.service}</h1>
+              <h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight">{alias.name}</h1>
               {!alias.active && <Badge>Desativado</Badge>}
             </div>
             <p className="mt-1 [overflow-wrap:anywhere] text-[15px]">{alias.address}@{domain}</p>
-            {alias.note && <p className="mt-3 whitespace-pre-wrap break-words text-sm">{alias.note}</p>}
+            {alias.url && (
+              <a href={alias.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex max-w-full items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline">
+                <span className="[overflow-wrap:anywhere]">{alias.url.replace(/^https?:\/\//, '')}</span> <ExternalLink className="size-3.5 shrink-0" />
+              </a>
+            )}
+            {alias.description && <p className="mt-3 whitespace-pre-wrap break-words text-sm">{alias.description}</p>}
             <p className="mt-3 text-xs text-muted-foreground">Cadastrado em {formatDateTime(alias.createdAt)}{!alias.active && '. Mensagens novas são descartadas.'}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <CopyAddress address={`${alias.address}@${domain}`} label="Copiar" />

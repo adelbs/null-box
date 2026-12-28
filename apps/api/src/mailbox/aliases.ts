@@ -5,13 +5,21 @@ import { HttpError } from '../platform/http.ts'
 export interface Alias {
   /** O que vem antes do @, em minúsculas. É o identificador: não muda depois de criado. */
   address: string
-  service: string
-  note: string
+  /** Só descritivo, para reconhecer o alias nas listas */
+  name: string
+  /** Site do serviço, ou vazio */
+  url: string
+  description: string
   active: boolean
   createdAt: string
 }
 
 interface AliasFile { aliases: Alias[] }
+
+/** Até a versão 0.2.0 o cadastro tinha serviço e observação. A gravação seguinte já sai no formato atual. */
+type StoredAlias = Alias & { service?: string; note?: string }
+const current = ({ service, note, ...a }: StoredAlias): Alias =>
+  ({ ...a, name: a.name ?? service ?? a.address, url: a.url ?? '', description: a.description ?? note ?? '' })
 
 const KEY = 'config/aliases.json'
 const VALID = /^[a-z0-9_](?:[a-z0-9._+-]{0,62}[a-z0-9_])?$/
@@ -39,27 +47,41 @@ function parseText(input: unknown, label: string, max: number, required = false)
   return text
 }
 
-export const readAliases = async (): Promise<Alias[]> => (await readJson<AliasFile>(KEY))?.aliases ?? []
+/** Aceita sem o https://. Só endereço de site: o app mostra como link. */
+function parseUrl(input: unknown): string {
+  const text = parseText(input, 'URL', 500)
+  if (!text) return ''
+  const full = /^https?:\/\//i.test(text) ? text : `https://${text}`
+  const url = URL.canParse(full) ? new URL(full) : null
+  if (!url || /\s/.test(text) || !url.hostname.includes('.') || url.username || url.password) throw new HttpError(400, 'URL inválida. Use o endereço do site, como loja.com.br.')
+  return url.pathname === '/' && !url.search && !url.hash ? url.origin : url.href
+}
+
+export const readAliases = async (): Promise<Alias[]> => ((await readJson<AliasFile>(KEY))?.aliases ?? []).map(current)
 
 async function change<R>(mutate: (aliases: Alias[]) => R | typeof NO_CHANGE): Promise<R | null> {
   for (;;) {
-    const result = await updateJson<AliasFile, R>(KEY, file => mutate(file.aliases))
+    const result = await updateJson<AliasFile, R>(KEY, file => {
+      file.aliases = file.aliases.map(current)
+      return mutate(file.aliases)
+    })
     if (result !== undefined) return result
     try { await writeJsonIf(KEY, { aliases: [] }, null) } catch (e) { if (!(e instanceof ConflictError)) throw e }
   }
 }
 
-export async function createAlias(input: { address?: unknown; service?: unknown; note?: unknown }): Promise<Alias> {
+export async function createAlias(input: { address?: unknown; name?: unknown; url?: unknown; description?: unknown }): Promise<Alias> {
   const alias: Alias = {
     address: parseAddress(input.address),
-    service: parseText(input.service, 'serviço', 80, true),
-    note: parseText(input.note, 'observação', 500),
+    name: parseText(input.name, 'nome', 80, true),
+    url: parseUrl(input.url),
+    description: parseText(input.description, 'descrição', 500),
     active: true,
     createdAt: new Date().toISOString(),
   }
   await change(aliases => {
     const existing = aliases.find(a => a.address === alias.address)
-    if (existing) throw new HttpError(409, `Este endereço já está cadastrado para ${existing.service}${existing.active ? '' : ', desativado'}.`)
+    if (existing) throw new HttpError(409, `Este endereço já está cadastrado como ${existing.name}${existing.active ? '' : ', desativado'}.`)
     aliases.push(alias)
     return true
   })
@@ -67,16 +89,18 @@ export async function createAlias(input: { address?: unknown; service?: unknown;
 }
 
 /** Só muda o que vier. O endereço não muda: as mensagens e o cadastro no serviço dependem dele. */
-export async function updateAlias(address: string, input: { service?: unknown; note?: unknown; active?: unknown }): Promise<Alias> {
-  const service = input.service === undefined ? undefined : parseText(input.service, 'serviço', 80, true)
-  const note = input.note === undefined ? undefined : parseText(input.note, 'observação', 500)
+export async function updateAlias(address: string, input: { name?: unknown; url?: unknown; description?: unknown; active?: unknown }): Promise<Alias> {
+  const name = input.name === undefined ? undefined : parseText(input.name, 'nome', 80, true)
+  const url = input.url === undefined ? undefined : parseUrl(input.url)
+  const description = input.description === undefined ? undefined : parseText(input.description, 'descrição', 500)
   if (input.active !== undefined && typeof input.active !== 'boolean') throw new HttpError(400, 'Situação inválida')
   const active = input.active as boolean | undefined
   return (await change(aliases => {
     const alias = aliases.find(a => a.address === address)
     if (!alias) throw new HttpError(404, 'Alias não encontrado')
-    if (service !== undefined) alias.service = service
-    if (note !== undefined) alias.note = note
+    if (name !== undefined) alias.name = name
+    if (url !== undefined) alias.url = url
+    if (description !== undefined) alias.description = description
     if (active !== undefined) alias.active = active
     return { ...alias }
   }))!

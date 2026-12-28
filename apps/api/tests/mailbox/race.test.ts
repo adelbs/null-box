@@ -21,7 +21,7 @@ const { createAlias } = await import('../../src/mailbox/aliases.ts')
 
 it('mensagem que chega no meio do cadastro vai para o inventário', async () => {
   await writeTextIf(inboundKey('ses-1'), 'Subject: Oi\n\nTexto', null)
-  beforeSave = async () => { await createAlias({ address: 'loja', service: 'Loja' }); await adopt('loja') }
+  beforeSave = async () => { await createAlias({ address: 'loja', name: 'Loja' }); await adopt('loja') }
   await inbound({ Records: [{ ses: { mail: { messageId: 'ses-1', timestamp: new Date().toISOString() }, receipt: { recipients: ['loja@nb.exemplo.com'] } } }] })
   expect(await listEntries('registered', 'loja')).toHaveLength(1)
   expect(await listEntries('unregistered', 'loja')).toEqual([])

@@ -29,8 +29,8 @@ const content = async (box: Box, address: string) => (await readContent((await l
 
 beforeEach(async () => {
   rmSync(DATA, { recursive: true, force: true })
-  await createAlias({ address: 'loja', service: 'Loja' })
-  await createAlias({ address: 'velho', service: 'Velho' })
+  await createAlias({ address: 'loja', name: 'Loja' })
+  await createAlias({ address: 'velho', name: 'Velho' })
   await updateAlias('velho', { active: false })
 })
 

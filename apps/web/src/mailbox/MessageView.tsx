@@ -73,7 +73,7 @@ export default function MessageView() {
             </div>
             <p className="mt-2 break-words text-sm"><span className="font-medium">{senderOf(m)}</span>{m.from.name && m.from.address && <span className="[overflow-wrap:anywhere] text-muted-foreground"> {m.from.address}</span>}</p>
             <p className="mt-0.5 break-words text-sm text-muted-foreground">
-              Para {m.service ? <Link to={`/aliases/${encodeURIComponent(m.address)}`} className="text-primary underline-offset-4 hover:underline">{m.service}</Link> : null} <span className="[overflow-wrap:anywhere]">{m.address}@{domain}</span>
+              Para {m.aliasName ? <Link to={`/aliases/${encodeURIComponent(m.address)}`} className="text-primary underline-offset-4 hover:underline">{m.aliasName}</Link> : null} <span className="[overflow-wrap:anywhere]">{m.address}@{domain}</span>
             </p>
             <p className="mt-0.5 text-sm text-muted-foreground">{formatDateTime(m.receivedAt)}</p>
             {m.expiresAt && (

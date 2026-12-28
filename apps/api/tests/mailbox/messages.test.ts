@@ -22,16 +22,16 @@ const path = (m: MessageView, box = 'registered') => `/messages/${box}/${encodeU
 beforeAll(async () => {
   await createUser('eu@exemplo.com')
   token = await login('eu@exemplo.com')
-  await createAlias({ address: 'loja', service: 'Loja' })
-  await createAlias({ address: 'curso', service: 'Curso' })
+  await createAlias({ address: 'loja', name: 'Loja' })
+  await createAlias({ address: 'curso', name: 'Curso' })
   for (let i = 0; i < 60; i++) await send(i % 3 ? 'loja' : 'curso', new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString())
 })
 
 describe('mensagens', () => {
-  it('todas, da mais nova para a mais antiga, com o serviço, em páginas sem repetir nem pular', async () => {
+  it('todas, da mais nova para a mais antiga, com o nome do alias, em páginas sem repetir nem pular', async () => {
     const first = await list()
     expect([first.messages.length, first.total]).toEqual([50, 60])
-    expect(first.messages[0]).toMatchObject({ subject: '2026-01-01T00:59:00.000Z', service: 'Loja' })
+    expect(first.messages[0]).toMatchObject({ subject: '2026-01-01T00:59:00.000Z', aliasName: 'Loja' })
     const second = await list({ cursor: first.next })
     expect([second.messages.length, second.next]).toEqual([10, null])
     const ids = [...first.messages, ...second.messages].map((m: MessageView) => m.id)
@@ -41,7 +41,7 @@ describe('mensagens', () => {
   it('de um alias, e a quantidade no inventário', async () => {
     const { messages, total } = await list({ address: 'curso' })
     expect(total).toBe(20)
-    expect(new Set(messages.map((m: MessageView) => m.service))).toEqual(new Set(['Curso']))
+    expect(new Set(messages.map((m: MessageView) => m.aliasName))).toEqual(new Set(['Curso']))
     expect((await get('/aliases')).aliases.map((a: { messages: number }) => a.messages)).toEqual([40, 20])
   })
 
@@ -49,7 +49,7 @@ describe('mensagens', () => {
     await send('loja', '2026-02-01T00:00:00.000Z', readFileSync(join(import.meta.dirname, '../../samples/texto.eml'), 'utf-8'))
     const m = (await list()).messages[0]
     expect(m.read).toBe(false)
-    expect(await get(path(m))).toMatchObject({ message: { subject: 'Aula de hoje', service: 'Loja' }, body: { html: '', text: expect.stringContaining('às 19h') } })
+    expect(await get(path(m))).toMatchObject({ message: { subject: 'Aula de hoje', aliasName: 'Loja' }, body: { html: '', text: expect.stringContaining('às 19h') } })
     await call('POST', `/api${path(m)}/read`, { token })
     expect((await list()).messages[0]).toMatchObject({ id: m.id, read: true })
     expect((await call('DELETE', `/api${path(m)}`, { token })).status).toBe(200)

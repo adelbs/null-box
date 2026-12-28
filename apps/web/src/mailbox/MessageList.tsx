@@ -13,8 +13,8 @@ const when = (iso: string) => (Date.now() - Date.parse(iso) < WEEK ? timeAgo(iso
 export const senderOf = (m: Message) => m.from.name || m.from.address || 'Remetente desconhecido'
 export const subjectOf = (m: Message) => m.subject || (m.unreadable ? 'Mensagem ilegível' : 'Sem assunto')
 
-/** query: filtros de GET /messages. showService: diz de qual alias é cada uma */
-export function MessageList({ query, box = 'registered', showService, empty }: { query: string; box?: 'registered' | 'unregistered'; showService?: boolean; empty: ReactNode }) {
+/** query: filtros de GET /messages. showAlias: diz de qual alias é cada uma */
+export function MessageList({ query, box = 'registered', showAlias, empty }: { query: string; box?: 'registered' | 'unregistered'; showAlias?: boolean; empty: ReactNode }) {
   const list = useMessageStore(s => s.lists[query])
   const error = useMessageStore(s => s.errors[query])
   const { refresh, more } = useMessageStore.getState()
@@ -38,9 +38,9 @@ export function MessageList({ query, box = 'registered', showService, empty }: {
                 <span className="shrink-0 text-xs text-muted-foreground">{when(m.receivedAt)}</span>
               </div>
               <div className={cn('truncate text-[15px]', !m.read && 'font-medium')}>{subjectOf(m)}</div>
-              {(showService || m.warning || m.expiresAt) && (
+              {(showAlias || m.warning || m.expiresAt) && (
                 <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                  {showService && <span className="truncate">{m.service || m.address}</span>}
+                  {showAlias && <span className="truncate">{m.aliasName || m.address}</span>}
                   {m.expiresAt && <span>Exclusão em {formatDay(m.expiresAt)}</span>}
                   {m.warning && <Badge tone="warning">{m.warning === 'virus' ? 'Possível vírus' : 'Possível spam'}</Badge>}
                 </div>

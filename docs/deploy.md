@@ -8,7 +8,7 @@ O app usa um **subdomínio só dele**: todo e-mail desse nome vai para a AWS. O 
 
 Precisa do AWS CLI, do SAM CLI e do domínio em uma zona do Route 53, na região `us-east-1`. Os passos 1 a 4 usam a conta de administrador (`AWS_PROFILE`), que tem acesso amplo.
 
-1. `npm run deploy:base`: bucket de dados e bucket de pacotes (stack `nb-base`).
+1. `npm run deploy:base`: bucket de dados, bucket de pacotes e o teto de permissões `nb-boundary` (stack `nb-base`). Repetir quando `infra/base.yaml` mudar.
 2. `npm run deploy:secret`: chave que assina as sessões, no SSM. Não sobrescreve uma existente.
 3. Criar o usuário IAM `nb-deploy` com as políticas `infra/iam-deploy-policy.json` e `infra/iam-deploy-policy-email.json`, trocando `CONTA` e `ZONA`, e configurar o perfil `nb-deploy` no computador.
 4. `DATA_BUCKET=<DataBucketName> npm run user:add -- voce@exemplo.com "Nome"`, com o bucket de dados que está em `infra/samconfig.toml`. É o e-mail que recebe o código de acesso: use um **de fora** deste app, ou você pode ficar sem entrar. Com o SES em sandbox, ele e o domínio do remetente precisam estar verificados no SES.
@@ -58,6 +58,13 @@ Precisa do AWS CLI, do SAM CLI e do domínio em uma zona do Route 53, na região
 | Versões antigas e mensagens excluídas | 180 dias, só pela AWS |
 | Mensagens de endereços não cadastrados | 7 dias no app; os arquivos saem do S3 cerca de dois dias depois |
 | Logs, sem dados das mensagens | 30 dias |
+
+## Permissão nova para as funções
+
+O que as funções podem fazer na AWS tem um teto, `nb-boundary`, em `infra/base.yaml`. Permissão que está no `infra/template.yaml` e não no teto é negada, sem erro na publicação. Ao usar um serviço novo da AWS:
+
+1. incluir a permissão em `infra/base.yaml` e rodar `npm run deploy:base`, como administrador;
+2. incluir no `infra/template.yaml` e publicar com `npm run deploy`.
 
 ## Atualizações
 

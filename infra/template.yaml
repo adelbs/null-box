@@ -229,6 +229,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: nb-api
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/nb-boundary'  # stack nb-base
       CodeUri: ../apps/api/dist
       Handler: lambda.handler
       Runtime: nodejs24.x
@@ -335,6 +336,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: nb-inbound
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/nb-boundary'  # stack nb-base
       CodeUri: ../apps/api/dist
       Handler: lambda.inbound
       Runtime: nodejs24.x

@@ -1,7 +1,8 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
   nb-base — recursos permanentes do app, fora do stack da aplicação:
-  o bucket de dados (apagar o stack principal nunca apaga os dados) e o bucket dos pacotes do sam deploy.
+  o bucket de dados (apagar o stack principal nunca apaga os dados), o bucket dos pacotes do sam deploy
+  e o teto de permissões dos papéis do app. O perfil de publicação não altera este stack.
   Criar/atualizar (uma vez, antes do primeiro deploy):  npm run deploy:base
 
 Resources:
@@ -98,6 +99,43 @@ Resources:
       Tags:
         - Key: project
           Value: nb-app
+
+  # Teto do que qualquer papel do app pode fazer, seja qual for a permissão que o template der a ele.
+  # Permissão nova no template que não esteja aqui é negada: incluir aqui antes, como administrador.
+  RoleBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: nb-boundary
+      Description: Teto de permissoes dos papeis do app
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !GetAtt DataBucket.Arn
+          - Effect: Allow
+            Action: [s3:GetObject, s3:PutObject]
+            Resource: !Sub '${DataBucket.Arn}/*'
+          # Excluir só mensagens: o inventário e os usuários ficam de fora
+          - Effect: Allow
+            Action: s3:DeleteObject
+            Resource:
+              - !Sub '${DataBucket.Arn}/inbound/*'
+              - !Sub '${DataBucket.Arn}/mail/*'
+              - !Sub '${DataBucket.Arn}/raw/*'
+              - !Sub '${DataBucket.Arn}/expiring/*'
+          - Effect: Allow
+            Action: ssm:GetParameter
+            Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/nb/*'
+          - Effect: Allow
+            Action: ses:SendEmail
+            Resource: !Sub 'arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*'
+          - Effect: Allow
+            Action: sqs:SendMessage
+            Resource: !Sub 'arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:nb-inbound-failures'
+          - Effect: Allow
+            Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
+            Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/nb-*'
 
 Outputs:
   DataBucketName:

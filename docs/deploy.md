@@ -6,14 +6,18 @@ O app usa um **subdomínio só dele**: todo e-mail desse nome vai para a AWS. O 
 
 ## Primeira vez
 
-Precisa do AWS CLI, do SAM CLI e do domínio em uma zona do Route 53, na região `us-east-1`. Os passos 1 a 4 usam a conta de administrador (`AWS_PROFILE`), que tem acesso amplo.
+Precisa do AWS CLI, do SAM CLI e do domínio em uma zona do Route 53, na região `us-east-1`. Tudo aqui usa a conta de administrador (`AWS_PROFILE`), que tem acesso amplo, inclusive a primeira publicação.
 
 1. `npm run deploy:base`: bucket de dados, bucket de pacotes e o teto de permissões `nb-boundary` (stack `nb-base`). Repetir quando `infra/base.yaml` mudar.
 2. `npm run deploy:secret`: chave que assina as sessões, no SSM. Não sobrescreve uma existente.
-3. Criar o usuário IAM `nb-deploy` com as políticas `infra/iam-deploy-policy.json` e `infra/iam-deploy-policy-email.json`, trocando `CONTA` e `ZONA`, e configurar o perfil `nb-deploy` no computador.
-4. `DATA_BUCKET=<DataBucketName> npm run user:add -- voce@exemplo.com "Nome"`, com o bucket de dados que está em `infra/samconfig.toml`. É o e-mail que recebe o código de acesso: use um **de fora** deste app, ou você pode ficar sem entrar. Com o SES em sandbox, ele e o domínio do remetente precisam estar verificados no SES.
-5. `npm run deploy`, com `ReceiveEmail=nao`. Entrar no app e conferir.
+3. `DATA_BUCKET=<DataBucketName> npm run user:add -- voce@exemplo.com "Nome"`, com o bucket de dados que está em `infra/samconfig.toml`. É o e-mail que recebe o código de acesso: use um **de fora** deste app, ou você pode ficar sem entrar. Com o SES em sandbox, ele e o domínio do remetente precisam estar verificados no SES.
+4. `AWS_PROFILE=<administrador> npm run deploy`, com `ReceiveEmail=nao`. Entrar no app e conferir.
+5. Criar o usuário IAM `nb-deploy` com as três políticas de `infra/iam-deploy-policy*.json` e configurar o perfil `nb-deploy` no computador. Daqui em diante, `npm run deploy` usa esse perfil. Trocar nos arquivos:
+   - `CONTA`, `ZONA` e `DOMINIO`: a conta, a zona do Route 53 e o endereço do app;
+   - `ID_OAC` e `ID_HEADERS`: os ids do `AppOriginAccessControl` e da `SecurityHeadersPolicy` criados no stack `nb-app`.
 6. Ligar o recebimento, como abaixo.
+
+O `nb-deploy` só altera o que é deste app: recursos com o prefixo `nb-`, API e certificado com a etiqueta `project`, DNS do endereço do app e as próprias políticas do CloudFront. As regras de recebimento do SES são a exceção, porque a AWS não aceita essa restrição. Recriar a API ou as políticas do CloudFront volta a exigir o administrador.
 
 ## Ligar o recebimento
 
